@@ -608,6 +608,11 @@ export function applyWorkspaceEvent(qc: QueryClient, orgId: string, event: { typ
     readList(qc, `${orgId}:wiki`, { queryKey: keys.wiki(orgId) });
     return true;
   }
+  // A client wrote, an answer went or moved, or someone paused an agent (ADR 0243): the list and its open thread.
+  if (event.type === "whatsapp.changed") {
+    readList(qc, `${orgId}:whatsapp`, { queryKey: keys.whatsapp(orgId) });
+    return true;
+  }
   // Someone changed it, I was invited, or an agent proposes me an event.
   if (event.type === "calendar.changed" || event.type === "calendar.invited" || event.type === "calendar.proposal") {
     readList(qc, `${orgId}:calendar`, { queryKey: keys.calendar(orgId) });

@@ -107,6 +107,8 @@ import type {
   TeamTemplate,
   UnreadTask,
   UsageQueue,
+  WhatsAppInbox,
+  WhatsAppThread,
   WorkspaceLimits,
 } from "@agenteschat/client";
 import { ApiError, codeSuggestionOf } from "@agenteschat/client";
@@ -202,6 +204,8 @@ function fakePlanAccount(money: boolean): PlanAccountUsage {
 
 export interface FakeState {
   me: Me | null;
+  /** The WhatsApp tab (ADR 0243): its list and each conversation's thread by id (default: no number). */
+  whatsapp?: { inbox: WhatsAppInbox; threads: Record<string, WhatsAppThread> };
   /** "Ver modelos de time" (`agents.teamTemplates`; default none). */
   teamTemplates?: TeamTemplate[];
   /** What a one-click proposed agent thinks with (default: what its draft suggested). */
@@ -2307,6 +2311,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         approvalsWaitingForMe: state.approvals.filter((a) => a.status === "pending" && a.canDecide).length,
         proposalsWaitingForMe: state.proposals.filter((p) => p.status === "pending" && !p.stale && p.canDecide).length,
         code: state.codeWork ?? false,
+        whatsapp: state.whatsapp?.inbox.number != null,
       }),
       people: async () =>
         state.members.map((m) => ({
@@ -3987,6 +3992,27 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       },
       revert: async (orgId, id) => {
         log("memory.revert", orgId, id);
+      },
+    },
+    whatsapp: {
+      inbox: async () => state.whatsapp?.inbox ?? { number: null, conversations: [] },
+      thread: async (_orgId, conversationId) => {
+        const thread = state.whatsapp?.threads[conversationId];
+        if (!thread) throw new Error("no such conversation");
+        return thread;
+      },
+      answer: async (orgId, conversationId, text) => {
+        log("whatsapp.answer", orgId, conversationId, text);
+      },
+      setAgentPaused: async (orgId, conversationId, paused) => {
+        log("whatsapp.pause", orgId, conversationId, paused);
+      },
+      markRead: async (orgId, conversationId) => {
+        log("whatsapp.read", orgId, conversationId);
+      },
+      updateSettings: async (orgId, settings) => {
+        log("whatsapp.settings", orgId, settings);
+        return { pauseHours: 12, ...settings };
       },
     },
     dms: {

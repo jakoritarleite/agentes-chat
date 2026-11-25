@@ -349,7 +349,9 @@
       "live.type.glyph",
       "shell.skills",
       "skills.page.colSkill",
-      "skills.page.inRepo"
+      "skills.page.inRepo",
+      "shell.whatsapp",
+      "whatsapp.title"
     ],
     "es": [
       "surface.nudge.hours",
@@ -644,7 +646,9 @@
       "codeTerminal.label",
       "codeSessions.tabs.terminalN",
       "live.type.trackings.normal",
-      "live.type.glyph"
+      "live.type.glyph",
+      "shell.whatsapp",
+      "whatsapp.title"
     ],
     "fr": [
       "agentPage.facts.budget",
@@ -1178,7 +1182,10 @@
       "live.type.highlights.orange",
       "live.type.gradients.graphite",
       "live.type.gradients.violet",
-      "live.type.glyph"
+      "live.type.glyph",
+      "shell.whatsapp",
+      "whatsapp.title",
+      "whatsapp.author.agent"
     ],
     "de": [
       "agentPage.facts.budget",
@@ -1687,7 +1694,10 @@
       "shell.skills",
       "skills.page.colSkill",
       "skills.one.name",
-      "skills.one.inChannel"
+      "skills.one.inChannel",
+      "shell.whatsapp",
+      "whatsapp.title",
+      "whatsapp.author.agent"
     ],
     "it": [
       "agentPage.facts.budget",
@@ -2096,7 +2106,9 @@
       "live.type.glyph",
       "skills.page.colSkill",
       "skills.one.inChannel",
-      "skills.page.inRepo"
+      "skills.page.inRepo",
+      "shell.whatsapp",
+      "whatsapp.title"
     ],
     "nl": [
       "agentPage.facts.budget",
@@ -2787,7 +2799,10 @@
       "shell.skills",
       "skills.page.colSkill",
       "skills.one.inChannel",
-      "skills.page.inRepo"
+      "skills.page.inRepo",
+      "shell.whatsapp",
+      "whatsapp.title",
+      "whatsapp.author.agent"
     ],
     "ja": [
       "live.sheet.args.k",
@@ -2970,7 +2985,9 @@
       "codeSessions.home.mode",
       "codeSessions.home.was",
       "codeSessions.gitTab.label",
-      "live.type.glyph"
+      "live.type.glyph",
+      "shell.whatsapp",
+      "whatsapp.title"
     ],
     "ko": [
       "live.sheet.args.k",
@@ -3146,7 +3163,9 @@
       "codeSessions.home.beta",
       "codeSessions.home.mode",
       "codeSessions.home.was",
-      "codeSessions.gitTab.label"
+      "codeSessions.gitTab.label",
+      "shell.whatsapp",
+      "whatsapp.title"
     ],
     "zh-Hans": [
       "channel.tooLong.fileName",
@@ -3311,7 +3330,9 @@
       "codeSessions.home.mode",
       "codeSessions.home.was",
       "codeSessions.gitTab.label",
-      "live.type.glyph"
+      "live.type.glyph",
+      "shell.whatsapp",
+      "whatsapp.title"
     ],
     "id": [
       "drive.folder",
@@ -3657,7 +3678,9 @@
       "live.type.groups.serif",
       "live.type.trackings.normal",
       "live.type.glyph",
-      "skills.page.colSkill"
+      "skills.page.colSkill",
+      "shell.whatsapp",
+      "whatsapp.title"
     ],
     "tr": [
       "live.canvas.inspector.model",
@@ -3877,7 +3900,9 @@
       "codeTerminal.label",
       "codeSessions.tabs.terminalN",
       "live.type.trackings.normal",
-      "live.type.glyph"
+      "live.type.glyph",
+      "shell.whatsapp",
+      "whatsapp.title"
     ],
     "pl": [
       "drive.folder",
@@ -4219,7 +4244,10 @@
       "connectors.store.agents",
       "live.type.gradient",
       "live.type.gradients.ocean",
-      "live.type.glyph"
+      "live.type.glyph",
+      "shell.whatsapp",
+      "whatsapp.title",
+      "whatsapp.author.agent"
     ],
     "ru": [
       "live.canvas.sizes.short.s",
@@ -4398,7 +4426,9 @@
       "codeSessions.home.beta",
       "codeSessions.home.mode",
       "codeSessions.home.was",
-      "codeSessions.gitTab.label"
+      "codeSessions.gitTab.label",
+      "shell.whatsapp",
+      "whatsapp.title"
     ]
   },
   "mobile-base": {

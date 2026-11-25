@@ -2263,6 +2263,7 @@
       "drive": "Fichiers, rapports et tableaux",
       "routines": "Ce que les agents font seuls, à heure fixe",
       "calendar": "Réunions et échéances",
+      "whatsapp": "Les conversations de votre numéro avec les clients",
       "team": "Qui est qui : personnes, agents et leurs groupes",
       "dashboards": "Des chiffres et des graphiques que les agents tiennent à jour",
       "skills": "Ce que l'équipe sait faire, et lui apprendre de nouvelles choses",
@@ -2275,6 +2276,7 @@
       "issuesPersonal": "Vos tâches et celles de vos agents",
       "wikiPersonal": "Des notes que vos agents peuvent lire",
       "calendarPersonal": "Vos rendez-vous et échéances",
+      "whatsappPersonal": "Vos conversations avec les clients sur WhatsApp",
       "teamPersonal": "Vos agents, et qui d'autre est là",
       "dashboardsPersonal": "Des chiffres et des graphiques que vos agents tiennent à jour",
       "taskManagerPersonal": "Ce que font vos agents maintenant, et arrêter ce qu'il faut",
@@ -2391,6 +2393,7 @@
     "taskManager": "Gestionnaire des tâches",
     "code": "Code",
     "calendar": "Agenda",
+    "whatsapp": "WhatsApp",
     "drive": "Drive",
     "members": "Membres",
     "channels": "Canaux",
@@ -5789,6 +5792,58 @@
     "noneDone": "Rien marqué comme terminé ces 30 derniers jours.",
     "noneRequests": "Aucune demande traitée pour l’instant.",
     "more": "Afficher plus"
+  },
+  "whatsapp": {
+    "title": "WhatsApp",
+    "none": {
+      "title": "Pas encore de numéro WhatsApp",
+      "body": "Connectez votre numéro WhatsApp Business dans Connecteurs, avec l'app Meta avec laquelle WhatsApp est configuré. Ses conversations avec les clients s'affichent ici."
+    },
+    "reconnect": "{{label}} · doit être reconnecté dans Connecteurs",
+    "listLabel": "Discussions",
+    "search": "Rechercher par nom ou numéro",
+    "noConversations": "Aucun client n'a encore écrit.",
+    "pick": "Choisissez une conversation pour la lire et répondre.",
+    "you": "Vous : {{text}}",
+    "unread_one": "{{count}} message non lu",
+    "unread_many": "{{count}} de messages non lus",
+    "unread_other": "{{count}} messages non lus",
+    "back": "Retour aux conversations",
+    "paused": {
+      "short": "Agent en pause",
+      "no": "L'agent répond",
+      "yes": "Agent en pause jusqu'à ce que quelqu'un le reprenne",
+      "until": "Agent en pause jusqu'à {{time}}",
+      "pause": "Mettre l'agent en pause",
+      "resume": "Reprendre l'agent"
+    },
+    "answer": {
+      "label": "Votre réponse",
+      "placeholder": "Répondre au nom de l'entreprise",
+      "send": "Envoyer",
+      "closed": "Plus de 24 heures se sont écoulées depuis le dernier message du client : WhatsApp n'accepte désormais qu'un modèle."
+    },
+    "author": {
+      "agent": "Agent",
+      "person": "Quelqu'un de l'équipe",
+      "phone": "Appli WhatsApp Business"
+    },
+    "status": {
+      "sent": "Envoyé",
+      "delivered": "Distribué",
+      "read": "Lu",
+      "failed": "Non distribué : {{error}}"
+    },
+    "settings": {
+      "open": "Quand quelqu'un répond",
+      "title": "Quand quelqu'un répond à un client à la main, ici ou au téléphone",
+      "pause": "Mettre l'agent en pause",
+      "pauseFor": "Mettre en pause quelques heures",
+      "keep": "L'agent continue de répondre",
+      "hours": "heures",
+      "cancel": "Annuler",
+      "save": "Enregistrer"
+    }
   },
   "approvals": {
     "title": "Approbations",

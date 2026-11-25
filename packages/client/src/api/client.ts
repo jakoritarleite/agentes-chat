@@ -371,6 +371,9 @@ import type {
   WaitingList,
   WebhookProvider,
   WebhookSetup,
+  WhatsAppInbox,
+  WhatsAppSettings,
+  WhatsAppThread,
   WifiIphones,
   WifiPairing,
   WikiBulkFailed,
@@ -1971,6 +1974,19 @@ export interface ApiClient {
     setPref(orgId: string, category: NoticeCategory, on: boolean): Promise<NoticePrefs>;
     /** "Pedir a um admin": an inbox row for whoever may do it (`admin_ask`); how many it reached. */
     askAdmins(orgId: string, ask: AdminAsk): Promise<{ sent: number }>;
+  };
+  /** The WhatsApp tab (ADR 0243). */
+  whatsapp: {
+    inbox(orgId: string): Promise<WhatsAppInbox>;
+    thread(orgId: string, conversationId: string): Promise<WhatsAppThread>;
+    /** Sent as the number; 400 past the 24-hour window. The agent pauses there as the settings say. */
+    answer(orgId: string, conversationId: string, text: string): Promise<void>;
+    setAgentPaused(orgId: string, conversationId: string, paused: boolean): Promise<void>;
+    markRead(orgId: string, conversationId: string): Promise<void>;
+    updateSettings(
+      orgId: string,
+      settings: Partial<WhatsAppSettings> & Pick<WhatsAppSettings, "onPersonReply">,
+    ): Promise<WhatsAppSettings>;
   };
   calendar: {
     /** Events, routine runs, reminders, issue deadlines and proposals between `from` and `to` (ISO). */

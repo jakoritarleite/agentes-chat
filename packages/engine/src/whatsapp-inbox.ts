@@ -195,7 +195,7 @@ export async function answerWhatsAppClient(
   if (body.length === 0 || body.length > 4096) throw new ValidationError("An answer has 1 to 4,096 characters");
   const { c, connection } = await conversationIn(deps.db, orgId, conversationId);
   const secret = await openConnectionSecret(deps.keyWrappers, connection);
-  if (!secret) throw new ValidationError("The WhatsApp number needs reconnecting", "connector.needs_reconnect");
+  if (!secret) throw new ValidationError("The WhatsApp number needs reconnecting in Connectors", "connector.gone");
   try {
     await sendWhatsApp(
       { db: deps.db, http: deps.http ?? fetch, secret, connection },

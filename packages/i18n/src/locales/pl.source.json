@@ -5381,6 +5381,9 @@
   "shell.moreWhat.calendar": {
     "value": "Meetings and deadlines"
   },
+  "shell.moreWhat.whatsapp": {
+    "value": "Your number's conversations with clients"
+  },
   "shell.moreWhat.team": {
     "value": "Who's who: people, agents and their groups"
   },
@@ -5416,6 +5419,9 @@
   },
   "shell.moreWhat.calendarPersonal": {
     "value": "Your appointments and deadlines"
+  },
+  "shell.moreWhat.whatsappPersonal": {
+    "value": "Your conversations with clients on WhatsApp"
   },
   "shell.moreWhat.teamPersonal": {
     "value": "Your agents, and who else is here"
@@ -5737,6 +5743,9 @@
   },
   "shell.calendar": {
     "value": "Calendar"
+  },
+  "shell.whatsapp": {
+    "value": "WhatsApp"
   },
   "shell.drive": {
     "value": "Drive"
@@ -13722,6 +13731,117 @@
   },
   "notifications.more": {
     "value": "Show more"
+  },
+  "whatsapp.title": {
+    "value": "WhatsApp"
+  },
+  "whatsapp.none.title": {
+    "value": "No WhatsApp number yet"
+  },
+  "whatsapp.none.body": {
+    "value": "Connect your WhatsApp Business number in Connectors, with the Meta app WhatsApp is set up with. Its conversations with clients show here."
+  },
+  "whatsapp.reconnect": {
+    "value": "{{label}} · needs reconnecting in Connectors"
+  },
+  "whatsapp.listLabel": {
+    "value": "Conversations"
+  },
+  "whatsapp.search": {
+    "value": "Search by name or number"
+  },
+  "whatsapp.noConversations": {
+    "value": "No client has written yet."
+  },
+  "whatsapp.pick": {
+    "value": "Pick a conversation to read it and answer."
+  },
+  "whatsapp.you": {
+    "value": "You: {{text}}"
+  },
+  "whatsapp.unread": {
+    "value": {
+      "one": "{{count}} unread message",
+      "other": "{{count}} unread messages"
+    }
+  },
+  "whatsapp.back": {
+    "value": "Back to the conversations"
+  },
+  "whatsapp.paused.short": {
+    "value": "Agent paused"
+  },
+  "whatsapp.paused.no": {
+    "value": "The agent answers"
+  },
+  "whatsapp.paused.yes": {
+    "value": "Agent paused until someone resumes it"
+  },
+  "whatsapp.paused.until": {
+    "value": "Agent paused until {{time}}"
+  },
+  "whatsapp.paused.pause": {
+    "value": "Pause the agent"
+  },
+  "whatsapp.paused.resume": {
+    "value": "Resume the agent"
+  },
+  "whatsapp.answer.label": {
+    "value": "Your answer"
+  },
+  "whatsapp.answer.placeholder": {
+    "value": "Answer as the business"
+  },
+  "whatsapp.answer.send": {
+    "value": "Send"
+  },
+  "whatsapp.answer.closed": {
+    "value": "More than 24 hours since the client last wrote: WhatsApp only takes a template now."
+  },
+  "whatsapp.author.agent": {
+    "value": "Agent"
+  },
+  "whatsapp.author.person": {
+    "value": "Someone in the team"
+  },
+  "whatsapp.author.phone": {
+    "value": "WhatsApp Business app"
+  },
+  "whatsapp.status.sent": {
+    "value": "Sent"
+  },
+  "whatsapp.status.delivered": {
+    "value": "Delivered"
+  },
+  "whatsapp.status.read": {
+    "value": "Read"
+  },
+  "whatsapp.status.failed": {
+    "value": "Not delivered: {{error}}"
+  },
+  "whatsapp.settings.open": {
+    "value": "When someone answers"
+  },
+  "whatsapp.settings.title": {
+    "value": "When someone answers a client by hand, here or on the phone"
+  },
+  "whatsapp.settings.pause": {
+    "value": "Pause the agent"
+  },
+  "whatsapp.settings.pauseFor": {
+    "value": "Pause for some hours"
+  },
+  "whatsapp.settings.keep": {
+    "value": "Keep the agent answering"
+  },
+  "whatsapp.settings.hours": {
+    "value": "hours"
+  },
+  "whatsapp.settings.cancel": {
+    "value": "Cancel"
+  },
+  "whatsapp.settings.save": {
+    "value": "Save"
   },
   "approvals.title": {
     "value": "Approvals"

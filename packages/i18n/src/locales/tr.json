@@ -2189,6 +2189,7 @@
       "drive": "Dosyalar, raporlar ve tablolar",
       "routines": "Ajanların zamanında kendi başlarına yaptıkları",
       "calendar": "Toplantılar ve son tarihler",
+      "whatsapp": "Numaranızdaki müşteri konuşmaları",
       "team": "Kim kimdir: kişiler, ajanlar ve grupları",
       "dashboards": "Ajanların güncel tuttuğu sayılar ve grafikler",
       "skills": "Ekibin neler yapabildiği ve ona yeni bir şey öğretmek",
@@ -2201,6 +2202,7 @@
       "issuesPersonal": "Sizin ve ajanlarınızın görevleri",
       "wikiPersonal": "Ajanlarınızın okuyabileceği notlar",
       "calendarPersonal": "Randevularınız ve son tarihleriniz",
+      "whatsappPersonal": "WhatsApp'taki müşteri konuşmalarınız",
       "teamPersonal": "Ajanlarınız ve burada başka kimler var",
       "dashboardsPersonal": "Ajanlarınızın güncel tuttuğu sayılar ve grafikler",
       "taskManagerPersonal": "Ajanlarınızın şu an ne yaptığı ve gerekeni durdurma",
@@ -2315,6 +2317,7 @@
     "taskManager": "Görev yöneticisi",
     "code": "Kod",
     "calendar": "Takvim",
+    "whatsapp": "WhatsApp",
     "drive": "Drive",
     "members": "Üyeler",
     "channels": "Kanallar",
@@ -5578,6 +5581,57 @@
     "noneDone": "Son 30 günde tamamlandı olarak işaretlenen bir şey yok.",
     "noneRequests": "Henüz karara bağlanan istek yok.",
     "more": "Daha fazla göster"
+  },
+  "whatsapp": {
+    "title": "WhatsApp",
+    "none": {
+      "title": "Henüz bir WhatsApp numarası yok",
+      "body": "WhatsApp Business numaranızı, WhatsApp'ın kurulu olduğu Meta uygulamasıyla birlikte Bağlayıcılar'dan bağlayın. Müşterilerle olan konuşmalar burada görünür."
+    },
+    "reconnect": "{{label}} · Bağlayıcılar'da yeniden bağlanması gerekiyor",
+    "listLabel": "Konuşmalar",
+    "search": "Ad veya numaraya göre ara",
+    "noConversations": "Henüz hiçbir müşteri yazmadı.",
+    "pick": "Okumak ve yanıtlamak için bir konuşma seçin.",
+    "you": "Siz: {{text}}",
+    "unread_one": "{{count}} okunmamış mesaj",
+    "unread_other": "{{count}} okunmamış mesaj",
+    "back": "Konuşmalara dön",
+    "paused": {
+      "short": "Ajan duraklatıldı",
+      "no": "Ajan yanıtlıyor",
+      "yes": "Biri devam ettirene kadar ajan duraklatıldı",
+      "until": "Ajan {{time}} kadar duraklatıldı",
+      "pause": "Ajanı duraklat",
+      "resume": "Ajanı devam ettir"
+    },
+    "answer": {
+      "label": "Yanıtınız",
+      "placeholder": "İşletme olarak yanıtla",
+      "send": "Gönder",
+      "closed": "Müşterinin son mesajının üzerinden 24 saatten fazla geçti: WhatsApp artık yalnızca bir şablon kabul ediyor."
+    },
+    "author": {
+      "agent": "Ajan",
+      "person": "Ekipten biri",
+      "phone": "WhatsApp Business uygulaması"
+    },
+    "status": {
+      "sent": "Gönderildi",
+      "delivered": "Teslim edildi",
+      "read": "Okundu",
+      "failed": "Teslim edilmedi: {{error}}"
+    },
+    "settings": {
+      "open": "Biri yanıt verdiğinde",
+      "title": "Biri bir müşteriye burada ya da telefonda elle yanıt verdiğinde",
+      "pause": "Ajanı duraklat",
+      "pauseFor": "Birkaç saat duraklat",
+      "keep": "Ajan yanıtlamaya devam etsin",
+      "hours": "saat",
+      "cancel": "İptal",
+      "save": "Kaydet"
+    }
   },
   "approvals": {
     "title": "Onaylar",

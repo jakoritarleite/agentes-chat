@@ -3,6 +3,11 @@ import { schema } from "@agenteschat/db";
 import { sealSecret } from "@agenteschat/engine";
 import { browser, createTestServer, seedOrg, signUp, type TestServer } from "./harness";
 
+type Inbox = {
+  number: { label: string; canManage: boolean; settings: unknown };
+  conversations: { agentPaused: unknown; [key: string]: unknown }[];
+};
+
 /** The WhatsApp tab's API (ADR 0243): the list, a thread, a person's answer, the agent's pause and the settings. */
 
 let t: TestServer;
@@ -64,7 +69,7 @@ async function world() {
 
 test("the list shows the number and the client's unread question; a person's answer goes out and pauses the agent", async () => {
   const w = await world();
-  const list = await (await w.api("")).json();
+  const list = (await (await w.api("")).json()) as Inbox;
   expect(list.number).toMatchObject({ label: "Prosa (+55 35 99999-0000)", canManage: true });
   expect(list.number.settings).toEqual({ onPersonReply: "pause", pauseHours: 12 });
   expect(list.conversations).toMatchObject([
@@ -83,20 +88,23 @@ test("the list shows the number and the client's unread question; a person's ans
   expect(sends[0]?.url).toContain("/pn_100/messages");
   expect(sends[0]?.body).toMatchObject({ to: "5535988887777", text: { body: "Entregamos sim!" } });
 
-  const thread = await (await w.api(`/conversations/${w.conversationId}`)).json();
+  const thread = (await (await w.api(`/conversations/${w.conversationId}`)).json()) as {
+    conversation: { agentPaused: unknown };
+    messages: { author: string; text: string; userName: string | null }[];
+  };
   expect(thread.messages.map((m: { author: string; text: string }) => [m.author, m.text])).toEqual([
     ["client", "Vocês entregam no centro?"],
     ["person", "Entregamos sim!"],
   ]);
-  expect(thread.messages[1].userName).toBeString();
+  expect(thread.messages[1]?.userName).toBeString();
   expect(thread.conversation.agentPaused).toMatchObject({ until: null });
-  const after = await (await w.api("")).json();
+  const after = (await (await w.api("")).json()) as Inbox;
   expect(after.conversations[0]).toMatchObject({ unread: 0, last: { author: "person" } });
 
   expect(
     (await w.api(`/conversations/${w.conversationId}/agent`, { method: "PUT", json: { paused: false } })).status,
   ).toBe(204);
-  expect((await (await w.api("")).json()).conversations[0].agentPaused).toBeNull();
+  expect(((await (await w.api("")).json()) as Inbox).conversations[0]?.agentPaused).toBeNull();
 });
 
 test("settings change what an answer does; a conversation of another workspace is nobody's here", async () => {
@@ -104,7 +112,7 @@ test("settings change what an answer does; a conversation of another workspace i
   const saved = await w.api("/settings", { method: "PUT", json: { onPersonReply: "keep" } });
   expect(await saved.json()).toEqual({ onPersonReply: "keep", pauseHours: 12 });
   await w.api(`/conversations/${w.conversationId}/messages`, { json: { text: "Oi!" } });
-  expect((await (await w.api("")).json()).conversations[0].agentPaused).toBeNull();
+  expect(((await (await w.api("")).json()) as Inbox).conversations[0]?.agentPaused).toBeNull();
   expect(
     (await w.api("/settings", { method: "PUT", json: { onPersonReply: "pause_for", pauseHours: 500 } })).status,
   ).toBe(400);

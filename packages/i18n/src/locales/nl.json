@@ -2189,6 +2189,7 @@
       "drive": "Bestanden, rapporten en tabellen",
       "routines": "Wat agents zelf doen, op tijd",
       "calendar": "Vergaderingen en deadlines",
+      "whatsapp": "De gesprekken van je nummer met klanten",
       "team": "Wie is wie: mensen, agents en hun groepen",
       "dashboards": "Getallen en grafieken die de agents actueel houden",
       "skills": "Wat het team kan, en iets nieuws aanleren",
@@ -2201,6 +2202,7 @@
       "issuesPersonal": "Jouw taken en die van je agents",
       "wikiPersonal": "Notities die je agents kunnen lezen",
       "calendarPersonal": "Je afspraken en deadlines",
+      "whatsappPersonal": "Je gesprekken met klanten via WhatsApp",
       "teamPersonal": "Je agents, en wie er verder is",
       "dashboardsPersonal": "Getallen en grafieken die je agents actueel houden",
       "taskManagerPersonal": "Wat je agents nu doen, en stoppen wat nodig is",
@@ -2315,6 +2317,7 @@
     "taskManager": "Taakbeheer",
     "code": "Code",
     "calendar": "Agenda",
+    "whatsapp": "WhatsApp",
     "drive": "Drive",
     "members": "Leden",
     "channels": "Kanalen",
@@ -5604,6 +5607,57 @@
     "noneDone": "Niets als afgerond gemarkeerd in de afgelopen 30 dagen.",
     "noneRequests": "Nog geen verzoek beslist.",
     "more": "Meer tonen"
+  },
+  "whatsapp": {
+    "title": "WhatsApp",
+    "none": {
+      "title": "Nog geen WhatsApp-nummer",
+      "body": "Koppel je WhatsApp Business-nummer in Connectors, met de Meta-app waarmee WhatsApp is ingesteld. De gesprekken met klanten verschijnen hier."
+    },
+    "reconnect": "{{label}} · moet opnieuw worden gekoppeld in Connectors",
+    "listLabel": "Gesprekken",
+    "search": "Zoeken op naam of nummer",
+    "noConversations": "Nog geen klant heeft geschreven.",
+    "pick": "Kies een gesprek om het te lezen en te antwoorden.",
+    "you": "Jij: {{text}}",
+    "unread_one": "{{count}} ongelezen bericht",
+    "unread_other": "{{count}} ongelezen berichten",
+    "back": "Terug naar de gesprekken",
+    "paused": {
+      "short": "Agent gepauzeerd",
+      "no": "De agent antwoordt",
+      "yes": "Agent gepauzeerd tot iemand hem hervat",
+      "until": "Agent gepauzeerd tot {{time}}",
+      "pause": "Agent pauzeren",
+      "resume": "Agent hervatten"
+    },
+    "answer": {
+      "label": "Je antwoord",
+      "placeholder": "Antwoorden als het bedrijf",
+      "send": "Verstuur",
+      "closed": "Meer dan 24 uur geleden schreef de klant voor het laatst: WhatsApp accepteert nu alleen nog een sjabloon."
+    },
+    "author": {
+      "agent": "Agent",
+      "person": "Iemand uit het team",
+      "phone": "WhatsApp Business-app"
+    },
+    "status": {
+      "sent": "Verzonden",
+      "delivered": "Bezorgd",
+      "read": "Gelezen",
+      "failed": "Niet bezorgd: {{error}}"
+    },
+    "settings": {
+      "open": "Wanneer iemand antwoordt",
+      "title": "Wanneer iemand een klant handmatig antwoordt, hier of aan de telefoon",
+      "pause": "Agent pauzeren",
+      "pauseFor": "Een paar uur pauzeren",
+      "keep": "De agent blijft antwoorden",
+      "hours": "uur",
+      "cancel": "Annuleren",
+      "save": "Opslaan"
+    }
   },
   "approvals": {
     "title": "Goedkeuringen",

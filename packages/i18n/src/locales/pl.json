@@ -2336,6 +2336,7 @@
       "drive": "Pliki, raporty i tabele",
       "routines": "Co agenci robią sami, o czasie",
       "calendar": "Spotkania i terminy",
+      "whatsapp": "Rozmowy z klientami na twoim numerze",
       "team": "Kto jest kim: ludzie, agenci i ich grupy",
       "dashboards": "Liczby i wykresy, które agenci utrzymują w aktualności",
       "skills": "Co umie zespół i jak nauczyć go czegoś nowego",
@@ -2348,6 +2349,7 @@
       "issuesPersonal": "Twoje zadania i zadania twoich agentów",
       "wikiPersonal": "Notatki, które twoi agenci mogą czytać",
       "calendarPersonal": "Twoje spotkania i terminy",
+      "whatsappPersonal": "Twoje rozmowy z klientami na WhatsAppie",
       "teamPersonal": "Twoi agenci i kto jeszcze tu jest",
       "dashboardsPersonal": "Liczby i wykresy, które twoi agenci utrzymują w aktualności",
       "taskManagerPersonal": "Co teraz robią twoi agenci i zatrzymywanie tego, co trzeba",
@@ -2466,6 +2468,7 @@
     "taskManager": "Menedżer zadań",
     "code": "Kod",
     "calendar": "Kalendarz",
+    "whatsapp": "WhatsApp",
     "drive": "Drive",
     "members": "Członkowie",
     "channels": "Kanały",
@@ -6009,6 +6012,59 @@
     "noneDone": "Nic nie oznaczono jako zakończone w ciągu ostatnich 30 dni.",
     "noneRequests": "Nie rozpatrzono jeszcze żadnej prośby.",
     "more": "Pokaż więcej"
+  },
+  "whatsapp": {
+    "title": "WhatsApp",
+    "none": {
+      "title": "Brak jeszcze numeru WhatsApp",
+      "body": "Połącz swój numer WhatsApp Business w Konektorach, z aplikacją Meta, w której skonfigurowano WhatsApp. Rozmowy z klientami pojawią się tutaj."
+    },
+    "reconnect": "{{label}} · trzeba połączyć ponownie w Konektorach",
+    "listLabel": "Rozmowy",
+    "search": "Szukaj po nazwie lub numerze",
+    "noConversations": "Żaden klient jeszcze nie napisał.",
+    "pick": "Wybierz rozmowę, żeby ją przeczytać i odpowiedzieć.",
+    "you": "Ty: {{text}}",
+    "unread_one": "{{count}} nieprzeczytana wiadomość",
+    "unread_few": "{{count}} nieprzeczytane wiadomości",
+    "unread_many": "{{count}} nieprzeczytanych wiadomości",
+    "unread_other": "{{count}} nieprzeczytanych wiadomości",
+    "back": "Wróć do rozmów",
+    "paused": {
+      "short": "Agent wstrzymany",
+      "no": "Agent odpowiada",
+      "yes": "Agent wstrzymany, dopóki ktoś go nie wznowi",
+      "until": "Agent wstrzymany do {{time}}",
+      "pause": "Wstrzymaj agenta",
+      "resume": "Wznów agenta"
+    },
+    "answer": {
+      "label": "Twoja odpowiedź",
+      "placeholder": "Odpowiedz jako firma",
+      "send": "Wyślij",
+      "closed": "Od ostatniej wiadomości klienta minęło ponad 24 godziny: WhatsApp przyjmuje teraz tylko szablon."
+    },
+    "author": {
+      "agent": "Agent",
+      "person": "Ktoś z zespołu",
+      "phone": "Aplikacja WhatsApp Business"
+    },
+    "status": {
+      "sent": "Wysłano",
+      "delivered": "Dostarczono",
+      "read": "Przeczytano",
+      "failed": "Nie dostarczono: {{error}}"
+    },
+    "settings": {
+      "open": "Kiedy ktoś odpowie",
+      "title": "Kiedy ktoś odpowie klientowi ręcznie, tutaj lub przez telefon",
+      "pause": "Wstrzymaj agenta",
+      "pauseFor": "Wstrzymaj na kilka godzin",
+      "keep": "Agent dalej odpowiada",
+      "hours": "godzin",
+      "cancel": "Anuluj",
+      "save": "Zapisz"
+    }
   },
   "approvals": {
     "title": "Zatwierdzenia",

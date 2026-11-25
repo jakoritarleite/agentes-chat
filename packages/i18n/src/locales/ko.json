@@ -2117,6 +2117,7 @@
       "drive": "파일, 보고서, 표",
       "routines": "에이전트가 정해진 시간에 스스로 하는 일",
       "calendar": "회의와 마감일",
+      "whatsapp": "이 번호의 고객 대화",
       "team": "누가 누구인지: 사람, 에이전트, 그룹",
       "dashboards": "에이전트가 최신 상태로 유지하는 숫자와 차트",
       "skills": "팀이 할 줄 아는 일, 그리고 새로운 것 가르치기",
@@ -2129,6 +2130,7 @@
       "issuesPersonal": "내 할 일과 에이전트의 할 일",
       "wikiPersonal": "에이전트가 읽을 수 있는 메모",
       "calendarPersonal": "내 일정과 마감일",
+      "whatsappPersonal": "WhatsApp에서 고객과 나눈 대화",
       "teamPersonal": "내 에이전트와 여기 있는 다른 사람",
       "dashboardsPersonal": "내 에이전트가 최신 상태로 유지하는 숫자와 차트",
       "taskManagerPersonal": "내 에이전트가 지금 하는 일과, 필요한 작업 중지",
@@ -2241,6 +2243,7 @@
     "taskManager": "작업 관리자",
     "code": "코드",
     "calendar": "캘린더",
+    "whatsapp": "WhatsApp",
     "drive": "Drive",
     "members": "멤버",
     "channels": "채널",
@@ -5373,6 +5376,56 @@
     "noneDone": "최근 30일 동안 완료로 표시한 항목이 없어요.",
     "noneRequests": "아직 결정된 요청이 없습니다.",
     "more": "더 보기"
+  },
+  "whatsapp": {
+    "title": "WhatsApp",
+    "none": {
+      "title": "아직 WhatsApp 번호가 없습니다",
+      "body": "커넥터에서 WhatsApp이 설정된 Meta 앱과 함께 WhatsApp Business 번호를 연결하세요. 고객과의 대화가 여기에 표시됩니다."
+    },
+    "reconnect": "{{label}} · 커넥터에서 다시 연결해야 합니다",
+    "listLabel": "대화",
+    "search": "이름 또는 번호로 검색",
+    "noConversations": "아직 메시지를 보낸 고객이 없습니다.",
+    "pick": "대화를 선택해 읽고 답장하세요.",
+    "you": "나: {{text}}",
+    "unread_other": "읽지 않은 메시지 {{count}}개",
+    "back": "대화 목록으로 돌아가기",
+    "paused": {
+      "short": "에이전트 일시 중지됨",
+      "no": "에이전트가 응답합니다",
+      "yes": "누군가 다시 시작할 때까지 에이전트가 일시 중지됨",
+      "until": "{{time}}까지 에이전트가 일시 중지됨",
+      "pause": "에이전트 일시 중지",
+      "resume": "에이전트 재개"
+    },
+    "answer": {
+      "label": "내 답장",
+      "placeholder": "회사 이름으로 답장",
+      "send": "보내기",
+      "closed": "고객이 마지막으로 메시지를 보낸 지 24시간이 넘었습니다. 이제 WhatsApp은 템플릿만 받습니다."
+    },
+    "author": {
+      "agent": "에이전트",
+      "person": "팀의 누군가",
+      "phone": "WhatsApp Business 앱"
+    },
+    "status": {
+      "sent": "보냄",
+      "delivered": "전달됨",
+      "read": "읽음",
+      "failed": "전달되지 않음: {{error}}"
+    },
+    "settings": {
+      "open": "누군가 답장할 때",
+      "title": "누군가 고객에게 여기서 또는 전화로 직접 답장할 때",
+      "pause": "에이전트 일시 중지",
+      "pauseFor": "몇 시간 동안 일시 중지",
+      "keep": "에이전트가 계속 응답",
+      "hours": "시간",
+      "cancel": "취소",
+      "save": "저장"
+    }
   },
   "approvals": {
     "title": "승인",

@@ -27,6 +27,7 @@ export const SIDEBAR_ITEMS = [
   "dashboards",
   "code",
   "taskManager",
+  "whatsapp",
 ] as const;
 export type SidebarItem = (typeof SIDEBAR_ITEMS)[number];
 /**
@@ -47,6 +48,7 @@ export const PERSONAL_SIDEBAR_ITEMS: readonly SidebarItem[] = [
   "dashboards",
   "code",
   "taskManager",
+  "whatsapp",
 ];
 export const SIDEBAR_PLACES = ["always", "more", "auto"] as const;
 export type SidebarPlace = (typeof SIDEBAR_PLACES)[number];

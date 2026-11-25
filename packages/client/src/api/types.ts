@@ -2889,6 +2889,8 @@ export interface OrgOverview {
    * they take part in. Absent (a server without Code): no.
    */
   code?: boolean;
+  /** A WhatsApp number is connected through the server's Meta app (ADR 0243): the apps offer the WhatsApp tab. */
+  whatsapp?: boolean;
 }
 
 export interface Person {
@@ -7915,6 +7917,7 @@ export interface NoticePrefs {
 /** A tool at the top of the sidebar (`SIDEBAR_ITEMS` in packages/engine/src/sidebar-items.ts). */
 export type SidebarItem =
   | "waiting"
+  | "whatsapp"
   | "proposals"
   | "threads"
   | "issues"
@@ -9213,4 +9216,70 @@ export interface ComputerDeviceInput {
 export interface PhoneDeviceInput {
   name?: string;
   audience?: DeviceAudience;
+}
+
+// ── WhatsApp tab (ADR 0243) ─────────────────────────────────────────────────
+
+/** Who wrote a WhatsApp message: the client, an agent, a person in the app, or the WhatsApp Business app. */
+export type WhatsAppAuthor = "client" | "agent" | "person" | "phone";
+/** What a person's answer does to the agent on a conversation. */
+export type WhatsAppOnPersonReply = "pause" | "pause_for" | "keep";
+
+export interface WhatsAppSettings {
+  onPersonReply: WhatsAppOnPersonReply;
+  pauseHours: number;
+}
+
+/** The agent's pause on a conversation; null where it answers. `until` null: until someone resumes it. */
+export type WhatsAppPause = { since: string | null; until: string | null } | null;
+
+export interface WhatsAppConversation {
+  id: string;
+  /** The client's number, digits only. */
+  waId: string;
+  name: string | null;
+  lastMessageAt: string;
+  last: { author: WhatsAppAuthor; text: string | null; status: string } | null;
+  unread: number;
+  /** Within 24 hours of the client's last message: a free-form answer is allowed. */
+  canAnswer: boolean;
+  agentPaused: WhatsAppPause;
+}
+
+export interface WhatsAppInbox {
+  /** Null: no number is connected through the server's Meta app. */
+  number: {
+    connectionId: string;
+    label: string;
+    status: string;
+    settings: WhatsAppSettings;
+    canManage: boolean;
+  } | null;
+  conversations: WhatsAppConversation[];
+}
+
+export interface WhatsAppMessage {
+  id: string;
+  author: WhatsAppAuthor;
+  agentId: string | null;
+  agentName: string | null;
+  userName: string | null;
+  kind: string;
+  text: string | null;
+  /** `received` for a client's; `sent`, `delivered`, `read` or `failed` for an answer. */
+  status: string;
+  error: string | null;
+  at: string;
+}
+
+export interface WhatsAppThread {
+  conversation: {
+    id: string;
+    waId: string;
+    name: string | null;
+    canAnswer: boolean;
+    answerUntil: string | null;
+    agentPaused: WhatsAppPause;
+  };
+  messages: WhatsAppMessage[];
 }

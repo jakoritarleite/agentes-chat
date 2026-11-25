@@ -399,6 +399,7 @@ describe("the tools on top", () => {
           "dashboards",
           "code",
           "taskManager",
+          "whatsapp",
         ],
       ]);
       expect(tool("Drive").getAttribute("aria-keyshortcuts")).toBe("Alt+Shift+ArrowUp Alt+Shift+ArrowDown");
@@ -446,6 +447,7 @@ describe("the tools on top", () => {
         "dashboards",
         "code",
         "taskManager",
+        "whatsapp",
       ]);
     });
 

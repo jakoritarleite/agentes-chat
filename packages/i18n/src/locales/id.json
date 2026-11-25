@@ -2117,6 +2117,7 @@
       "drive": "File, laporan, dan tabel",
       "routines": "Yang dikerjakan agen sendiri, tepat waktu",
       "calendar": "Rapat dan tenggat",
+      "whatsapp": "Percakapan nomor Anda dengan klien",
       "team": "Siapa siapa: orang, agen, dan grupnya",
       "dashboards": "Angka dan grafik yang dijaga tetap terbaru oleh agen",
       "skills": "Apa yang bisa dikerjakan tim, dan mengajarkan hal baru",
@@ -2129,6 +2130,7 @@
       "issuesPersonal": "Tugasmu dan tugas agenmu",
       "wikiPersonal": "Catatan yang bisa dibaca agenmu",
       "calendarPersonal": "Janji dan tenggatmu",
+      "whatsappPersonal": "Percakapan Anda dengan klien di WhatsApp",
       "teamPersonal": "Agenmu, dan siapa lagi yang ada di sini",
       "dashboardsPersonal": "Angka dan grafik yang dijaga tetap terbaru oleh agenmu",
       "taskManagerPersonal": "Apa yang dikerjakan agenmu sekarang, dan hentikan yang perlu",
@@ -2241,6 +2243,7 @@
     "taskManager": "Pengelola tugas",
     "code": "Kode",
     "calendar": "Kalender",
+    "whatsapp": "WhatsApp",
     "drive": "Drive",
     "members": "Anggota",
     "channels": "Kanal",
@@ -5395,6 +5398,56 @@
     "noneDone": "Tidak ada yang ditandai selesai dalam 30 hari terakhir.",
     "noneRequests": "Belum ada permintaan yang diputuskan.",
     "more": "Tampilkan lebih banyak"
+  },
+  "whatsapp": {
+    "title": "WhatsApp",
+    "none": {
+      "title": "Belum ada nomor WhatsApp",
+      "body": "Hubungkan nomor WhatsApp Business Anda di Konektor, dengan aplikasi Meta tempat WhatsApp disiapkan. Percakapan dengan klien akan muncul di sini."
+    },
+    "reconnect": "{{label}} · perlu dihubungkan ulang di Konektor",
+    "listLabel": "Percakapan",
+    "search": "Cari berdasarkan nama atau nomor",
+    "noConversations": "Belum ada klien yang menulis.",
+    "pick": "Pilih percakapan untuk membaca dan membalas.",
+    "you": "Anda: {{text}}",
+    "unread_other": "{{count}} pesan belum dibaca",
+    "back": "Kembali ke percakapan",
+    "paused": {
+      "short": "Agen dijeda",
+      "no": "Agen membalas",
+      "yes": "Agen dijeda sampai seseorang melanjutkannya",
+      "until": "Agen dijeda sampai {{time}}",
+      "pause": "Jeda agen",
+      "resume": "Lanjutkan agen"
+    },
+    "answer": {
+      "label": "Balasan Anda",
+      "placeholder": "Balas sebagai bisnis",
+      "send": "Kirim",
+      "closed": "Sudah lebih dari 24 jam sejak klien terakhir menulis: WhatsApp kini hanya menerima templat."
+    },
+    "author": {
+      "agent": "Agen",
+      "person": "Seseorang dari tim",
+      "phone": "Aplikasi WhatsApp Business"
+    },
+    "status": {
+      "sent": "Terkirim",
+      "delivered": "Tersampaikan",
+      "read": "Dibaca",
+      "failed": "Tidak tersampaikan: {{error}}"
+    },
+    "settings": {
+      "open": "Saat seseorang membalas",
+      "title": "Saat seseorang membalas klien secara manual, di sini atau lewat telepon",
+      "pause": "Jeda agen",
+      "pauseFor": "Jeda beberapa jam",
+      "keep": "Agen tetap membalas",
+      "hours": "jam",
+      "cancel": "Batal",
+      "save": "Simpan"
+    }
   },
   "approvals": {
     "title": "Persetujuan",

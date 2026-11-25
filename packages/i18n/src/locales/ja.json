@@ -2117,6 +2117,7 @@
       "drive": "ファイル、レポート、表",
       "routines": "エージェントが時間どおりに自動で行うこと",
       "calendar": "会議と締め切り",
+      "whatsapp": "番号でのお客様とのやり取り",
       "team": "誰が誰か：メンバー、エージェント、そのグループ",
       "dashboards": "エージェントが最新に保つ数値やグラフ",
       "skills": "チームができることと、新しく教えること",
@@ -2129,6 +2130,7 @@
       "issuesPersonal": "あなたとエージェントのタスク",
       "wikiPersonal": "エージェントが読めるメモ",
       "calendarPersonal": "予定と締め切り",
+      "whatsappPersonal": "WhatsAppでのお客様とのやり取り",
       "teamPersonal": "あなたのエージェントと、ここにいるほかの人",
       "dashboardsPersonal": "あなたのエージェントが最新に保つ数値やグラフ",
       "taskManagerPersonal": "あなたのエージェントが今していることと、必要なものの停止",
@@ -2241,6 +2243,7 @@
     "taskManager": "タスクマネージャー",
     "code": "コード",
     "calendar": "カレンダー",
+    "whatsapp": "WhatsApp",
     "drive": "Drive",
     "members": "メンバー",
     "channels": "チャンネル",
@@ -5375,6 +5378,56 @@
     "noneDone": "過去30日間に完了にしたものはありません。",
     "noneRequests": "決定済みのリクエストはまだありません。",
     "more": "さらに表示"
+  },
+  "whatsapp": {
+    "title": "WhatsApp",
+    "none": {
+      "title": "WhatsApp番号はまだありません",
+      "body": "コネクターで、WhatsAppが設定されているMetaアプリと一緒にWhatsApp Business番号を接続してください。お客様とのやり取りがここに表示されます。"
+    },
+    "reconnect": "{{label}} · コネクターで再接続が必要です",
+    "listLabel": "会話",
+    "search": "名前または番号で検索",
+    "noConversations": "まだお客様からのメッセージはありません。",
+    "pick": "会話を選んで内容を読み、返信してください。",
+    "you": "あなた: {{text}}",
+    "unread_other": "未読メッセージ {{count}} 件",
+    "back": "会話一覧に戻る",
+    "paused": {
+      "short": "エージェント一時停止中",
+      "no": "エージェントが返信します",
+      "yes": "誰かが再開するまでエージェントは一時停止中",
+      "until": "{{time}} までエージェントは一時停止中",
+      "pause": "エージェントを一時停止",
+      "resume": "エージェントを再開"
+    },
+    "answer": {
+      "label": "あなたの返信",
+      "placeholder": "会社として返信",
+      "send": "送信",
+      "closed": "お客様の最後のメッセージから24時間以上経過しています。WhatsAppではテンプレートしか送れなくなりました。"
+    },
+    "author": {
+      "agent": "エージェント",
+      "person": "チームの誰か",
+      "phone": "WhatsApp Business アプリ"
+    },
+    "status": {
+      "sent": "送信済み",
+      "delivered": "配信済み",
+      "read": "既読",
+      "failed": "未配信: {{error}}"
+    },
+    "settings": {
+      "open": "誰かが返信したとき",
+      "title": "誰かがお客様に手動で返信したとき（こちらでも電話でも）",
+      "pause": "エージェントを一時停止",
+      "pauseFor": "数時間一時停止",
+      "keep": "エージェントは返信を続ける",
+      "hours": "時間",
+      "cancel": "キャンセル",
+      "save": "保存"
+    }
   },
   "approvals": {
     "title": "承認",

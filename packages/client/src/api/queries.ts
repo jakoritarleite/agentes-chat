@@ -248,6 +248,7 @@ import type {
   UnreadEvent,
   WebhookProvider,
   WebhookSetup,
+  WhatsAppSettings,
   WifiPairing,
   WikiBulkFailed,
   WikiBulkTarget,
@@ -6100,6 +6101,44 @@ export function useRoutineAction(orgId: string) {
       void qc.invalidateQueries({ queryKey: keys.routines(orgId) });
       void qc.invalidateQueries({ queryKey: keys.calendar(orgId) });
     },
+  });
+}
+
+// ── WhatsApp (ADR 0243) ─────────────────────────────────────────────────────
+
+export const useWhatsAppInbox = (orgId: string) => {
+  const api = useApi();
+  return useQuery({ queryKey: keys.whatsapp(orgId), queryFn: () => api.whatsapp.inbox(orgId) });
+};
+
+export const useWhatsAppThread = (orgId: string, conversationId: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.whatsappThread(orgId, conversationId ?? ""),
+    queryFn: () => api.whatsapp.thread(orgId, conversationId ?? ""),
+    enabled: conversationId !== null,
+    placeholderData: (prev) => (prev?.conversation.id === conversationId ? prev : undefined),
+  });
+};
+
+type WhatsAppChange =
+  | { type: "answer"; conversationId: string; text: string }
+  | { type: "pause"; conversationId: string; paused: boolean }
+  | { type: "read"; conversationId: string }
+  | { type: "settings"; settings: Partial<WhatsAppSettings> & Pick<WhatsAppSettings, "onPersonReply"> };
+
+export function useWhatsAppAction(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (action: WhatsAppChange): Promise<unknown> => {
+      if (action.type === "answer") return api.whatsapp.answer(orgId, action.conversationId, action.text);
+      if (action.type === "pause") return api.whatsapp.setAgentPaused(orgId, action.conversationId, action.paused);
+      if (action.type === "read") return api.whatsapp.markRead(orgId, action.conversationId);
+      return api.whatsapp.updateSettings(orgId, action.settings);
+    },
+    // The list and every thread under it.
+    onSettled: () => void qc.invalidateQueries({ queryKey: keys.whatsapp(orgId) }),
   });
 }
 

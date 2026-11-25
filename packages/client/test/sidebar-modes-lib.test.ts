@@ -21,7 +21,8 @@ describe("the sidebar's defaults by the workspace's mode (ADR 0159)", () => {
   test("a team's: the default when no mode is given, the inbox always in sight (ADR 0218)", () => {
     expect(sidebarSections()).toEqual(SIDEBAR_SECTIONS);
     expect(sidebarItemOrder()).toEqual(SIDEBAR_ITEMS);
-    expect(inSight(false)).toEqual(["waiting", "threads", "issues", "drive", "team"]);
+    // WhatsApp only where a number is connected (`offeredTools`), then in sight (ADR 0243).
+    expect(inSight(false)).toEqual(["waiting", "threads", "issues", "drive", "team", "whatsapp"]);
     expect(sidebarPlace(undefined, "issues")).toBe("always");
   });
 

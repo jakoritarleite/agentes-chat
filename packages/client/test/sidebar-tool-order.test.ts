@@ -43,7 +43,7 @@ describe("the tools' order", () => {
 
   test("the setup dialog moves a tool one place in the whole order", () => {
     expect(moveSection(order, "issues", -1).slice(1, 4)).toEqual(["proposals", "issues", "threads"]);
-    expect(moveSection(order, "taskManager", 1)).toEqual(order);
+    expect(moveSection(order, "whatsapp", 1)).toEqual(order);
   });
 });
 
@@ -58,8 +58,11 @@ describe("Code, only where it has anything (ADR 0215 §12)", () => {
   });
 
   test("the tools without it where it isn't offered, the rest in their order", () => {
-    expect(offeredTools(order, false)).toEqual(order.filter((id) => id !== "code"));
-    expect(offeredTools(order, true)).toEqual(order);
-    expect(offeredTools(order, undefined, { code: "always" })).toEqual(order);
+    const noWhatsApp = order.filter((id) => id !== "whatsapp");
+    expect(offeredTools(order, { code: false })).toEqual(noWhatsApp.filter((id) => id !== "code"));
+    expect(offeredTools(order, { code: true })).toEqual(noWhatsApp);
+    expect(offeredTools(order, undefined, { code: "always" })).toEqual(noWhatsApp);
+    // WhatsApp only where a number is connected through the server's Meta app (ADR 0243).
+    expect(offeredTools(order, { code: true, whatsapp: true })).toEqual(order);
   });
 });

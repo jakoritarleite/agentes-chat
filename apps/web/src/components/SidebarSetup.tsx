@@ -54,6 +54,7 @@ export const SIDEBAR_TOOLS = {
   drive: { to: "/org/$orgId/drive", icon: "drive" },
   routines: { to: "/org/$orgId/routines", icon: "routines" },
   calendar: { to: "/org/$orgId/calendar", icon: "calendar" },
+  whatsapp: { to: "/org/$orgId/whatsapp", icon: "message" },
   team: { to: "/org/$orgId/team", icon: "agent" },
   skills: { to: "/org/$orgId/skills", icon: "bolt" },
   dashboards: { to: "/org/$orgId/dashboards", icon: "chart" },
@@ -175,7 +176,7 @@ export function SidebarSetupDialog({ open, onClose }: { open: boolean; onClose: 
   const sections = useSectionOrder(org.id, personal);
   const tools = useToolOrder(org.id, personal);
   // Code only where it has anything for me (ADR 0215 §12); the arrows move a tool past its shown neighbour.
-  const shown = offeredTools(tools.order, useOverview(org.id).data?.code, items);
+  const shown = offeredTools(tools.order, useOverview(org.id).data, items);
   // What another device changed since this one loaded shows as the dialog opens.
   useEffect(() => {
     if (open) void refetch();

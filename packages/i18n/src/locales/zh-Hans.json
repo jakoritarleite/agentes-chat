@@ -2117,6 +2117,7 @@
       "drive": "文件、报告和表格",
       "routines": "智能体按时自己完成的工作",
       "calendar": "会议和截止日期",
+      "whatsapp": "你的号码上的客户对话",
       "team": "谁是谁：成员、智能体及其分组",
       "dashboards": "智能体保持更新的数字和图表",
       "skills": "团队会做的事，也能教新本领",
@@ -2129,6 +2130,7 @@
       "issuesPersonal": "你和你的智能体的任务",
       "wikiPersonal": "你的智能体能读的笔记",
       "calendarPersonal": "你的约会和截止日期",
+      "whatsappPersonal": "你在 WhatsApp 上与客户的对话",
       "teamPersonal": "你的智能体，以及这里的其他人",
       "dashboardsPersonal": "你的智能体保持更新的数字和图表",
       "taskManagerPersonal": "你的智能体现在在做什么，并停止需要停止的任务",
@@ -2241,6 +2243,7 @@
     "taskManager": "任务管理器",
     "code": "代码",
     "calendar": "日历",
+    "whatsapp": "WhatsApp",
     "drive": "Drive",
     "members": "成员",
     "channels": "频道",
@@ -5377,6 +5380,56 @@
     "noneDone": "过去 30 天内没有标记为完成的内容。",
     "noneRequests": "还没有已决定的请求。",
     "more": "显示更多"
+  },
+  "whatsapp": {
+    "title": "WhatsApp",
+    "none": {
+      "title": "还没有 WhatsApp 号码",
+      "body": "请在“连接器”中连接你的 WhatsApp Business 号码，并使用设置 WhatsApp 时所用的 Meta 应用。与客户的对话会显示在这里。"
+    },
+    "reconnect": "{{label}} · 需要在“连接器”中重新连接",
+    "listLabel": "对话",
+    "search": "按姓名或号码搜索",
+    "noConversations": "还没有客户发来消息。",
+    "pick": "选择一个对话以阅读并回复。",
+    "you": "你：{{text}}",
+    "unread_other": "{{count}} 条未读消息",
+    "back": "返回对话列表",
+    "paused": {
+      "short": "智能助手已暂停",
+      "no": "智能助手会回复",
+      "yes": "智能助手已暂停，直到有人恢复",
+      "until": "智能助手暂停至 {{time}}",
+      "pause": "暂停智能助手",
+      "resume": "恢复智能助手"
+    },
+    "answer": {
+      "label": "你的回复",
+      "placeholder": "以商家身份回复",
+      "send": "发送",
+      "closed": "距离客户上次发消息已超过 24 小时：WhatsApp 现在只允许发送模板消息。"
+    },
+    "author": {
+      "agent": "智能助手",
+      "person": "团队中的某人",
+      "phone": "WhatsApp Business 应用"
+    },
+    "status": {
+      "sent": "已发送",
+      "delivered": "已送达",
+      "read": "已读",
+      "failed": "未送达：{{error}}"
+    },
+    "settings": {
+      "open": "有人回复时",
+      "title": "有人在这里或通过电话手动回复客户时",
+      "pause": "暂停智能助手",
+      "pauseFor": "暂停几个小时",
+      "keep": "智能助手继续回复",
+      "hours": "小时",
+      "cancel": "取消",
+      "save": "保存"
+    }
   },
   "approvals": {
     "title": "审批",

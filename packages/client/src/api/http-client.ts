@@ -271,6 +271,9 @@ import type {
   UsageReport,
   WaitingList,
   WebhookSetup,
+  WhatsAppInbox,
+  WhatsAppSettings,
+  WhatsAppThread,
   WifiIphones,
   WifiPairing,
   WikiGraph,
@@ -2006,6 +2009,22 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       setPref: (orgId, category, on) =>
         request<NoticePrefs>(`${org(orgId)}/notification-prefs`, { method: "PUT", json: { category, on } }),
       askAdmins: (orgId, ask) => request<{ sent: number }>(`${org(orgId)}/admin-asks`, { json: ask }),
+    },
+    whatsapp: {
+      inbox: (orgId) => request<WhatsAppInbox>(`${org(orgId)}/whatsapp`),
+      thread: (orgId, conversationId) =>
+        request<WhatsAppThread>(`${org(orgId)}/whatsapp/conversations/${enc(conversationId)}`),
+      answer: (orgId, conversationId, text) =>
+        request<void>(`${org(orgId)}/whatsapp/conversations/${enc(conversationId)}/messages`, { json: { text } }),
+      setAgentPaused: (orgId, conversationId, paused) =>
+        request<void>(`${org(orgId)}/whatsapp/conversations/${enc(conversationId)}/agent`, {
+          method: "PUT",
+          json: { paused },
+        }),
+      markRead: (orgId, conversationId) =>
+        request<void>(`${org(orgId)}/whatsapp/conversations/${enc(conversationId)}/read`, { json: {} }),
+      updateSettings: (orgId, settings) =>
+        request<WhatsAppSettings>(`${org(orgId)}/whatsapp/settings`, { method: "PUT", json: settings }),
     },
     calendar: {
       range: (orgId, from, to) => request<CalendarRange>(`${org(orgId)}/calendar`, { query: { from, to } }),
