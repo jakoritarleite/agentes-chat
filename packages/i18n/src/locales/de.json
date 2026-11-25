@@ -14037,6 +14037,11 @@
         "2": "Nachrichtenvorlagen erstellen",
         "ask": "Nachrichten senden fragt immer nach deiner Freigabe"
       },
+      "whatsapp_own": {
+        "1": "Lesen, was Kunden an deine Nummer schreiben",
+        "2": "Kunden bis zu 24 Stunden nach ihrer letzten Nachricht antworten",
+        "ask": "Vorlagennachrichten, die Meta berechnet, fragen immer nach deiner Freigabe"
+      },
       "database": {
         "1": "Tabellen ansehen",
         "2": "Daten abfragen, um zu antworten",
@@ -15350,6 +15355,10 @@
     "telegram": {
       "token": "Bot-Token",
       "steps": "Öffne in Telegram @BotFather, sende /newbot, wähle einen Namen und einen Benutzernamen, der auf „bot“ endet, und füge hier das Token ein, das er dir gibt. Um eine Gruppe zu lesen, füge den Bot hinzu. Um in einem Kanal zu posten, mach ihn dort zum Admin."
+    },
+    "whatsapp": {
+      "token": "Token des Systembenutzers",
+      "steps": "Lege in den Unternehmenseinstellungen von Meta einen Systembenutzer mit Adminrechten an, gib ihm die Meta-App, mit der WhatsApp eingerichtet ist, und dein WhatsApp-Business-Konto mit voller Kontrolle, und erzeuge einen Token, der nie abläuft, mit whatsapp_business_messaging und whatsapp_business_management. Füge ihn hier ein: agentes.chat findet die Nummer und richtet den Webhook der App darauf aus."
     },
     "x": {
       "consent": "Agenten mit Zugriff auf X posten selbstständig auf diesem Konto. Einen Beitrag löschen fragt vorher, und die Seite jedes Agenten schränkt ein, was er darf. Ein X-Konto funktioniert in jeweils einem Workspace."

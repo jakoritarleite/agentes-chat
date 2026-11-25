@@ -14457,6 +14457,11 @@ export const ptBR = {
         "2": "Criar modelos de mensagem",
         ask: "Enviar mensagens sempre pede sua aprovação",
       },
+      whatsapp_own: {
+        "1": "Ler o que os clientes escrevem para o seu número",
+        "2": "Responder clientes até 24 horas depois da última mensagem deles",
+        ask: "Mensagens de modelo, cobradas pela Meta, sempre pedem sua aprovação",
+      },
       database: { "1": "Ver as tabelas", "2": "Consultar os dados para responder", "3": "Nunca altera nada" },
       telegram: {
         "1": "Ler o que as pessoas escrevem para o bot",
@@ -15770,6 +15775,11 @@ export const ptBR = {
       token: "Token do bot",
       steps:
         "No Telegram, abra o @BotFather, envie /newbot, escolha um nome e um usuário que termine em “bot” e cole aqui o token que ele der. Para ler um grupo, adicione o bot a ele. Para postar num canal, torne-o admin lá.",
+    },
+    whatsapp: {
+      token: "Token do usuário do sistema",
+      steps:
+        "Nas Configurações do negócio da Meta, crie um usuário do sistema admin, dê a ele o app da Meta configurado para o WhatsApp e a sua conta do WhatsApp Business com controle total, e gere um token que nunca expira com whatsapp_business_messaging e whatsapp_business_management. Cole aqui: o agentes.chat acha o número e aponta o webhook do app para ele.",
     },
     x: {
       consent:

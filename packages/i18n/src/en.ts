@@ -14438,6 +14438,11 @@ export const en = {
         "2": "Create message templates",
         ask: "Sending messages always asks for your approval",
       },
+      whatsapp_own: {
+        "1": "Read what clients write to your number",
+        "2": "Answer clients within 24 hours of their last message",
+        ask: "Template messages, which Meta bills, always ask for your approval",
+      },
       database: { "1": "See the tables", "2": "Query the data to answer", "3": "Never changes anything" },
       telegram: {
         "1": "Read what people write to the bot",
@@ -15800,6 +15805,11 @@ export const en = {
       token: "Bot token",
       steps:
         "In Telegram, open @BotFather, send /newbot, pick a name and a username that ends in “bot”, then paste the token it gives you here. To read a group, add the bot to it. To post in a channel, make it an admin there.",
+    },
+    whatsapp: {
+      token: "System user token",
+      steps:
+        "In Meta's Business settings, create an admin system user, give it the Meta app WhatsApp is set up with and your WhatsApp Business account with full control, and generate a token that never expires with whatsapp_business_messaging and whatsapp_business_management. Paste it here: agentes.chat finds the number and points the app's webhook to it.",
     },
     x: {
       consent:

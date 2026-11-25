@@ -202,8 +202,10 @@ export interface ConnectionSecret {
   apiKey?: string;
   /** A server by address: the request headers a person typed for it, names as typed (ADR 0186). */
   headers?: Record<string, string>;
-  /** Telegram: what its webhook calls carry in `X-Telegram-Bot-Api-Secret-Token`. */
+  /** Telegram: what its webhook calls carry in `X-Telegram-Bot-Api-Secret-Token`. WhatsApp: Meta's `hub.verify_token`. */
   webhookSecret?: string;
+  /** WhatsApp (ADR 0243): the WhatsApp Business account the number is in, which the server's app subscribes to. */
+  wabaId?: string;
 }
 
 export interface ConnectorDeps {
@@ -409,11 +411,12 @@ export async function createApiKeyConnection(
   const serverUrl = await gitServerUrl(deps, def, input.serverUrl);
   const apiKey = input.apiKey?.trim();
   if (apiKey !== undefined && apiKey.length < 8) throw new ValidationError("apiKey looks too short");
-  const secret = apiKey ? { apiKey } : null;
-  const account = secret
-    ? ((await nativeAccount(deps, input.connector, secret)) ??
-      (await gitAccount(deps, input.connector, serverUrl, secret, input.personal === true)))
-    : null;
+  const key = apiKey ? { apiKey } : null;
+  const native = key ? await nativeAccount(deps, input.connector, key) : null;
+  const account =
+    native ?? (key ? await gitAccount(deps, input.connector, serverUrl, key, input.personal === true) : null);
+  // What the service found with the key and keeps beside it (WhatsApp's business account).
+  const secret = key && native?.secret ? { ...native.secret, ...key } : key;
   const { connection } = await storeConnection(deps, {
     orgId,
     actorId,
@@ -438,7 +441,7 @@ async function nativeAccount(deps: ConnectorDeps, connector: string, secret: Con
   const service = nativeServiceOf(connector);
   if (!service?.account) return null;
   try {
-    return await service.account(secret, nativeHttp(deps));
+    return await service.account(secret, nativeHttp(deps), deps.oauthApps?.[connector]);
   } catch (error) {
     if (error instanceof NativeError) {
       throw new ValidationError(
@@ -506,7 +509,9 @@ async function nativeConnected(deps: ConnectorDeps, connection: ConnectorConnect
   const base = (await reachableFromInternet(deps.publicUrl, deps.resolveHost).catch(() => false))
     ? deps.publicUrl
     : null;
-  const next = await service.connected(secret, connection, nativeHttp(deps), base).catch(() => undefined);
+  const next = await service
+    .connected(secret, connection, nativeHttp(deps), base, deps.oauthApps?.[connection.connector])
+    .catch(() => undefined);
   if (!next) return connection;
   const wrapper = deps.keyWrappers[0];
   if (!wrapper) throw new Error("no key wrapper");

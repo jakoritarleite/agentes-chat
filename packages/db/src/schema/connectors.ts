@@ -453,3 +453,78 @@ export const telegramUpdates = pgTable(
     index().on(t.receivedAt),
   ],
 );
+
+/**
+ * A WhatsApp number connected through this server's own Meta app (ADR 0243): what happens to its agent when a person
+ * answers a client by hand, in the app's tab or on the phone's WhatsApp Business app. One row per connection.
+ */
+export const whatsappSettings = pgTable("whatsapp_settings", {
+  connectionId: uuid()
+    .primaryKey()
+    .references(() => connectorConnections.id, { onDelete: "cascade" }),
+  orgId: uuid()
+    .notNull()
+    .references(() => organizations.id, { onDelete: "cascade" }),
+  /** `pause` (until someone resumes it), `pause_for` (`pauseHours`) or `keep` (the agent keeps answering). */
+  onPersonReply: text().notNull().default("pause"),
+  pauseHours: integer().notNull().default(12),
+  updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
+/** One client of a connected WhatsApp number: who they are and whether the agent answers them now. */
+export const whatsappConversations = pgTable(
+  "whatsapp_conversations",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    connectionId: uuid()
+      .notNull()
+      .references(() => connectorConnections.id, { onDelete: "cascade" }),
+    /** The client's WhatsApp id: their number in international form, digits only. */
+    waId: text().notNull(),
+    /** The name on their WhatsApp profile, as Meta last sent it. */
+    name: text(),
+    lastMessageAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /** The client's last message: free-form answers are allowed for 24 hours after it. */
+    lastClientAt: timestamp({ withTimezone: true }),
+    /** Read in the app up to here: the client's later messages are unread. */
+    readAt: timestamp({ withTimezone: true }),
+    /** Set while the agent doesn't answer this client; `agentPausedUntil` null means until someone resumes it. */
+    agentPausedAt: timestamp({ withTimezone: true }),
+    agentPausedUntil: timestamp({ withTimezone: true }),
+  },
+  (t) => [unique().on(t.connectionId, t.waId), index().on(t.connectionId, t.lastMessageAt)],
+);
+
+/** A message of a WhatsApp conversation, either way, with who wrote it and what became of it. */
+export const whatsappMessages = pgTable(
+  "whatsapp_messages",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    connectionId: uuid()
+      .notNull()
+      .references(() => connectorConnections.id, { onDelete: "cascade" }),
+    conversationId: uuid()
+      .notNull()
+      .references(() => whatsappConversations.id, { onDelete: "cascade" }),
+    /** Meta's id (`wamid.…`): the same message heard twice is one row. Null for a send Meta refused outright. */
+    wamid: text(),
+    /** `client` (they wrote), `agent`, `person` (someone in the app's tab) or `phone` (the WhatsApp Business app). */
+    author: text().notNull(),
+    agentId: uuid().references(() => agents.id, { onDelete: "set null" }),
+    userId: text().references(() => users.id, { onDelete: "set null" }),
+    /** Meta's message type: `text`, `image`, `audio`, `template`… */
+    kind: text().notNull(),
+    text: text(),
+    /** `received` for a client's; `sent`, `delivered`, `read` or `failed` for ours, as Meta reports it. */
+    status: text().notNull(),
+    error: text(),
+    at: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique().on(t.connectionId, t.wamid), index().on(t.conversationId, t.at)],
+);

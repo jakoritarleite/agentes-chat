@@ -471,16 +471,22 @@ function ConnectStep({
   const telegram = def?.id === "telegram";
   // A git host (GitLab, Bitbucket, a git server) connects with an access token, and may run at its own address.
   const gitHost = def?.id === "gitlab" || def?.id === "bitbucket" || def?.id === "git" ? def.id : null;
+  // WhatsApp through this server's Meta app connects with a system user's token (ADR 0243).
+  const whatsapp = def?.id === "whatsapp" && def.kind === "catalog";
   const keyLabel = telegram
     ? t("connectFlow.telegram.token")
-    : gitHost
-      ? t("connectFlow.git.token")
-      : t("connectors.apiKey");
+    : whatsapp
+      ? t("connectFlow.whatsapp.token")
+      : gitHost
+        ? t("connectFlow.git.token")
+        : t("connectors.apiKey");
   const keyHelp = telegram
     ? t("connectFlow.telegram.steps")
-    : gitHost
-      ? t(`connectFlow.git.tokenHelp.${gitHost}`)
-      : t("connectors.apiKeyHelp");
+    : whatsapp
+      ? t("connectFlow.whatsapp.steps")
+      : gitHost
+        ? t(`connectFlow.git.tokenHelp.${gitHost}`)
+        : t("connectors.apiKeyHelp");
   const notApproved = needsKey?.reason === "not_approved";
   const needsKeyAlert = needsKey && (
     <Alert tone="neutral">

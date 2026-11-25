@@ -14473,6 +14473,11 @@
         "2": "Crear plantillas de mensajes",
         "ask": "Enviar mensajes siempre pide tu aprobación"
       },
+      "whatsapp_own": {
+        "1": "Leer lo que los clientes escriben a tu número",
+        "2": "Responder a los clientes hasta 24 horas después de su último mensaje",
+        "ask": "Los mensajes de plantilla, que Meta cobra, siempre piden tu aprobación"
+      },
       "database": {
         "1": "Ver las tablas",
         "2": "Consultar los datos para responder",
@@ -15810,6 +15815,10 @@
     "telegram": {
       "token": "Token del bot",
       "steps": "En Telegram, abre @BotFather, envía /newbot, elige un nombre y un usuario que termine en «bot» y pega aquí el token que te dé. Para leer un grupo, añade el bot. Para publicar en un canal, hazlo admin allí."
+    },
+    "whatsapp": {
+      "token": "Token del usuario del sistema",
+      "steps": "En la configuración del negocio de Meta, crea un usuario del sistema administrador, dale la app de Meta con la que está configurado WhatsApp y tu cuenta de WhatsApp Business con control total, y genera un token que no caduque con whatsapp_business_messaging y whatsapp_business_management. Pégalo aquí: agentes.chat encuentra el número y apunta el webhook de la app hacia él."
     },
     "x": {
       "consent": "Los agentes con acceso a X publican en esta cuenta por su cuenta. Borrar una publicación pregunta antes, y la página de cada agente limita lo que puede hacer. Una cuenta de X funciona en un workspace a la vez."

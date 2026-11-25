@@ -146,10 +146,10 @@ const brand = (key: string) => {
 
 /**
  * Whether this server offers our catalog connector: always, except one a one-click preset stands in for (Linear,
- * Sentry), which only with its OAuth app.
+ * Sentry, WhatsApp through Composio), which only with this server's app for it.
  */
 export const offersCatalog = (id: string, oauthApps: Record<string, unknown> = {}) =>
-  !MCP_PRESETS.some((p) => p.id === id) || Boolean(CONNECTOR_CATALOG[id]?.oauth && oauthApps[id]);
+  !MCP_PRESETS.some((p) => p.id === id) || Boolean(oauthApps[id]);
 
 /**
  * What this server's connectors store can connect: its OAuth apps (`connectorOAuthApps`), its mail paths and

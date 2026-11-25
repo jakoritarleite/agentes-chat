@@ -13543,6 +13543,11 @@
         "2": "Membuat template pesan",
         "ask": "Mengirim pesan selalu meminta persetujuanmu"
       },
+      "whatsapp_own": {
+        "1": "Membaca apa yang ditulis klien ke nomor Anda",
+        "2": "Membalas klien hingga 24 jam setelah pesan terakhir mereka",
+        "ask": "Pesan templat, yang ditagih oleh Meta, selalu meminta persetujuan Anda"
+      },
       "database": {
         "1": "Melihat tabel",
         "2": "Menjalankan query ke data untuk menjawab",
@@ -14830,6 +14835,10 @@
     "telegram": {
       "token": "Token bot",
       "steps": "Di Telegram, buka @BotFather, kirim /newbot, pilih nama dan username yang berakhiran “bot”, lalu tempel token yang diberikannya di sini. Untuk membaca grup, tambahkan bot ke grup itu. Untuk memposting di kanal, jadikan admin di sana."
+    },
+    "whatsapp": {
+      "token": "Token pengguna sistem",
+      "steps": "Di pengaturan bisnis Meta, buat pengguna sistem admin, berikan aplikasi Meta yang digunakan untuk WhatsApp dan akun WhatsApp Business Anda dengan kontrol penuh, lalu buat token yang tidak pernah kedaluwarsa dengan whatsapp_business_messaging dan whatsapp_business_management. Tempel di sini: agentes.chat menemukan nomornya dan mengarahkan webhook aplikasi ke sana."
     },
     "x": {
       "consent": "Agen yang diberi X memposting di akun ini sendiri. Menghapus postingan bertanya dulu, dan halaman tiap agen membatasi apa yang boleh dilakukannya. Satu akun X berfungsi di satu workspace dalam satu waktu."

@@ -13967,6 +13967,11 @@
         "2": "Mesaj şablonları oluşturur",
         "ask": "Mesaj göndermek her zaman onayınızı ister"
       },
+      "whatsapp_own": {
+        "1": "Müşterilerin numaranıza yazdıklarını okuma",
+        "2": "Müşterilere son mesajlarından sonraki 24 saat içinde yanıt verme",
+        "ask": "Meta'nın ücretlendirdiği şablon mesajlar her zaman onayınızı ister"
+      },
       "database": {
         "1": "Tabloları görür",
         "2": "Yanıt vermek için verileri sorgular",
@@ -15280,6 +15285,10 @@
     "telegram": {
       "token": "Bot token'ı",
       "steps": "Telegram'da @BotFather'ı açın, /newbot gönderin, bir ad ve “bot” ile biten bir kullanıcı adı seçin, sonra verdiği token'ı buraya yapıştırın. Bir grubu okumak için botu gruba ekleyin. Bir kanalda paylaşmak için orada yönetici yapın."
+    },
+    "whatsapp": {
+      "token": "Sistem kullanıcısı belirteci",
+      "steps": "Meta'nın işletme ayarlarında yönetici bir sistem kullanıcısı oluşturun, ona WhatsApp'ın kurulu olduğu Meta uygulamasını ve WhatsApp Business hesabınızı tam denetimle verin, ardından whatsapp_business_messaging ve whatsapp_business_management izinleriyle süresi hiç dolmayan bir belirteç oluşturun. Buraya yapıştırın: agentes.chat numarayı bulur ve uygulamanın webhook'unu ona yönlendirir."
     },
     "x": {
       "consent": "X verilen ajanlar bu hesapta kendi başına paylaşım yapar. Gönderi silmek önce sorar ve her ajanın sayfası neler yapabileceğini daraltır. Bir X hesabı aynı anda tek bir çalışma alanında çalışır."

@@ -1,0 +1,270 @@
+import { afterEach, expect, test } from "bun:test";
+import { createHmac } from "node:crypto";
+import { eq, schema } from "@agenteschat/db";
+import {
+  answerWhatsAppCheck,
+  type ConnectorDeps,
+  createApiKeyConnection,
+  createNativeConnectorToolSource,
+  handleWhatsAppWebhook,
+  openConnectionSecret,
+  type ToolContext,
+  whatsappVerifyToken,
+} from "../src";
+import { type Fixture, setup } from "./fixtures";
+import { runContext } from "./mail-fixtures";
+
+let f: Fixture;
+afterEach(async () => {
+  await f?.close();
+  f = undefined as unknown as Fixture;
+});
+
+const APP = { clientId: "1500000000000001", clientSecret: "fixture-app-secret" };
+const TOKEN = "EAAfixture-system-user-token";
+const NUMBER = { id: "pn_100", display_phone_number: "+55 35 99999-0000", verified_name: "Prosa" };
+
+/** Meta's Graph API, in memory: each call's method, path, query and body, and its answer by path. */
+function fakeGraph(answers: Record<string, (body: Record<string, unknown>) => unknown> = {}) {
+  const calls: { method: string; path: string; query: URLSearchParams; body: Record<string, unknown>; auth: string }[] =
+    [];
+  const http = (async (url: string | URL | Request, init?: RequestInit) => {
+    const u = new URL(String(url));
+    const path = u.pathname.replace(/^\/v[\d.]+\//, "");
+    const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+    const auth = new Headers(init?.headers).get("authorization") ?? "";
+    calls.push({ method: init?.method ?? "GET", path, query: u.searchParams, body, auth });
+    const answer = answers[path];
+    if (answer) {
+      const out = answer(body);
+      return out instanceof Response ? out : Response.json(out);
+    }
+    if (path === "debug_token") {
+      return Response.json({
+        data: {
+          is_valid: u.searchParams.get("input_token") === TOKEN,
+          app_id: APP.clientId,
+          granular_scopes: [{ scope: "whatsapp_business_messaging", target_ids: ["waba_1"] }],
+        },
+      });
+    }
+    if (path === "waba_1/phone_numbers") return Response.json({ data: [NUMBER] });
+    if (path === `${NUMBER.id}/messages`) return Response.json({ messages: [{ id: `wamid.out${calls.length}` }] });
+    return Response.json({ success: true });
+  }) as typeof fetch;
+  return { http, calls };
+}
+
+function deps(http: typeof fetch, publicUrl = "https://chat.example.com"): ConnectorDeps {
+  return {
+    db: f.db,
+    keyWrappers: [f.keyWrapper],
+    publicUrl,
+    http,
+    resolveHost: async () => ["93.184.216.34"],
+    oauthApps: { whatsapp: APP },
+  };
+}
+
+async function world(http: typeof fetch) {
+  f = await setup({
+    toolSources: [{ name: "native", tools: (ctx) => createNativeConnectorToolSource(deps(http)).tools(ctx) }],
+  });
+  return runContext(f);
+}
+
+async function call(ctx: ToolContext, name: string, input: Record<string, unknown>) {
+  const r = await f.tools?.invoke(ctx, { toolUseId: `tu_${Math.random()}`, name, input });
+  if (r?.type !== "result") throw new Error(`expected a result, got ${r?.type}`);
+  return r.output;
+}
+
+const connect = (http: typeof fetch) =>
+  createApiKeyConnection(deps(http), f.owner.id, f.org.id, { connector: "whatsapp", apiKey: TOKEN });
+
+const sign = (raw: string) => `sha256=${createHmac("sha256", APP.clientSecret).update(raw).digest("hex")}`;
+
+/** One webhook call carrying `value` under `field`, for the number or another one. */
+const hook = (field: string, value: Record<string, unknown>, phoneNumberId = NUMBER.id) =>
+  JSON.stringify({
+    object: "whatsapp_business_account",
+    entry: [
+      {
+        id: "waba_1",
+        changes: [
+          { field, value: { messaging_product: "whatsapp", metadata: { phone_number_id: phoneNumberId }, ...value } },
+        ],
+      },
+    ],
+  });
+
+const fromClient = (id: string, text: string, at = Math.floor(Date.now() / 1000)) =>
+  hook("messages", {
+    contacts: [{ wa_id: "5535988887777", profile: { name: "Ada" } }],
+    messages: [{ from: "5535988887777", id, timestamp: String(at), type: "text", text: { body: text } }],
+  });
+
+const deliver = async (http: typeof fetch, connectionId: string, raw: string) =>
+  handleWhatsAppWebhook(deps(http), connectionId, sign(raw), raw);
+
+test("a system user's token connects its one number, and the app is subscribed to it with this connection's address", async () => {
+  const meta = fakeGraph();
+  await world(meta.http);
+  const row = await connect(meta.http);
+  expect(row).toMatchObject({ accountLabel: "Prosa (+55 35 99999-0000)", accountId: NUMBER.id });
+  expect((await openConnectionSecret([f.keyWrapper], row))?.wabaId).toBe("waba_1");
+  const subscribed = meta.calls.find((c) => c.path === "waba_1/subscribed_apps");
+  expect(subscribed).toMatchObject({ method: "POST", auth: `Bearer ${TOKEN}` });
+  const app = meta.calls.find((c) => c.path === `${APP.clientId}/subscriptions`);
+  expect(app?.query.get("callback_url")).toBe(`https://chat.example.com/api/webhooks/whatsapp/${row.id}`);
+  expect(app?.query.get("verify_token")).toBe(whatsappVerifyToken(APP, row.id));
+  expect(app?.query.get("fields")).toBe("messages,smb_message_echoes");
+  expect(app?.auth).toBe(`Bearer ${APP.clientId}|${APP.clientSecret}`);
+});
+
+test("a token that isn't this app's, or reaches several numbers, is refused by name; no app, no connector", async () => {
+  const other = fakeGraph({
+    debug_token: () => ({ data: { is_valid: true, app_id: "999", granular_scopes: [] } }),
+  });
+  await world(other.http);
+  await expect(connect(other.http)).rejects.toThrow("This token is of another Meta app");
+  await f.close();
+
+  const two = fakeGraph({
+    "waba_1/phone_numbers": () => ({ data: [NUMBER, { id: "pn_200", display_phone_number: "+55 11 3333-0000" }] }),
+  });
+  await world(two.http);
+  await expect(connect(two.http)).rejects.toThrow("This token reaches 2 numbers (+55 35 99999-0000, +55 11 3333-0000)");
+  await expect(
+    createApiKeyConnection({ ...deps(two.http), oauthApps: {} }, f.owner.id, f.org.id, {
+      connector: "whatsapp",
+      apiKey: TOKEN,
+    }),
+  ).rejects.toThrow("This server has no Meta app for WhatsApp");
+});
+
+test("Meta's check gets its challenge back only with this connection's verify token", async () => {
+  const meta = fakeGraph();
+  await world(meta.http);
+  const row = await connect(meta.http);
+  const check = (token: string) =>
+    answerWhatsAppCheck(deps(meta.http), row.id, {
+      "hub.mode": "subscribe",
+      "hub.verify_token": token,
+      "hub.challenge": "1158201444",
+    });
+  expect(await check(whatsappVerifyToken(APP, row.id))).toBe("1158201444");
+  await expect(check("guess")).rejects.toThrow("No WhatsApp number is listening here");
+  await expect(check(whatsappVerifyToken(APP, "another-connection"))).rejects.toThrow("No WhatsApp number");
+});
+
+test("the webhook keeps what clients write once, only with the app's signature, and only for this number", async () => {
+  const meta = fakeGraph();
+  await world(meta.http);
+  const row = await connect(meta.http);
+  const raw = fromClient("wamid.in1", "Oi, vocês entregam no centro?");
+  await expect(handleWhatsAppWebhook(deps(meta.http), row.id, "sha256=00", raw)).rejects.toThrow("No WhatsApp number");
+  expect((await deliver(meta.http, row.id, raw)).heard).toMatchObject([
+    { waId: "5535988887777", name: "Ada", wamid: "wamid.in1", text: "Oi, vocês entregam no centro?" },
+  ]);
+  expect((await deliver(meta.http, row.id, raw)).heard).toEqual([]);
+  const elsewhere = hook(
+    "messages",
+    { messages: [{ from: "5511900000000", id: "wamid.in2", type: "text", text: { body: "?" } }] },
+    "pn_other",
+  );
+  expect((await deliver(meta.http, row.id, elsewhere)).heard).toEqual([]);
+  const [conversation] = await f.db.select().from(schema.whatsappConversations);
+  expect(conversation).toMatchObject({ waId: "5535988887777", name: "Ada" });
+  expect(conversation?.lastClientAt).not.toBeNull();
+  const kept = await f.db.select().from(schema.whatsappMessages);
+  expect(kept).toHaveLength(1);
+  expect(kept[0]).toMatchObject({ author: "client", kind: "text", status: "received" });
+});
+
+test("the agent answers within the window, its answer's status only moves forward, and nobody is written to first", async () => {
+  const meta = fakeGraph();
+  const ctx = await world(meta.http);
+  const row = await connect(meta.http);
+  const refused = await call(ctx, "whatsapp_send_message", { to: "5535988887777", text: "Olá!" });
+  expect(refused).toMatchObject({ isError: true, data: { code: "connector.refused" } });
+  expect(refused.content).toContain("never written to the number");
+  expect(meta.calls.some((c) => c.path === `${NUMBER.id}/messages`)).toBe(false);
+
+  await deliver(meta.http, row.id, fromClient("wamid.in1", "Oi, vocês entregam no centro?"));
+  const sent = await call(ctx, "whatsapp_send_message", { to: "+55 35 98888-7777", text: "Entregamos sim!" });
+  expect(sent.content).toMatch(/^Sent \(wamid\.out\d+\)\.$/);
+  const request = meta.calls.find((c) => c.path === `${NUMBER.id}/messages`);
+  expect(request?.body).toMatchObject({ to: "5535988887777", type: "text", text: { body: "Entregamos sim!" } });
+  const wamid = String((sent.data as { messageId: string }).messageId);
+  const status = (s: string, extra: Record<string, unknown> = {}) =>
+    hook("messages", {
+      statuses: [{ id: wamid, status: s, timestamp: "1", recipient_id: "5535988887777", ...extra }],
+    });
+  await deliver(meta.http, row.id, status("read"));
+  await deliver(meta.http, row.id, status("delivered"));
+  const [answer] = await f.db.select().from(schema.whatsappMessages).where(eq(schema.whatsappMessages.wamid, wamid));
+  expect(answer).toMatchObject({ author: "agent", agentId: ctx.agentId, status: "read" });
+
+  const read = (await call(ctx, "whatsapp_read_messages", { to: "5535988887777" })).content;
+  expect(read.indexOf('"from":"Ada","text":"Oi, vocês entregam no centro?"')).toBeGreaterThan(-1);
+  expect(read.indexOf('"from":"the agent","text":"Entregamos sim!"')).toBeGreaterThan(read.indexOf("entregam"));
+  expect((await call(ctx, "whatsapp_list_chats", {})).content).toContain('"to":"5535988887777","name":"Ada"');
+});
+
+test("past 24 hours only a template goes, and a template asks for approval first", async () => {
+  const meta = fakeGraph();
+  const ctx = await world(meta.http);
+  const row = await connect(meta.http);
+  const yesterday = Math.floor(Date.now() / 1000) - 25 * 3600;
+  await deliver(meta.http, row.id, fromClient("wamid.old", "Oi", yesterday));
+  const late = await call(ctx, "whatsapp_send_message", { to: "5535988887777", text: "Desculpe a demora!" });
+  expect(late.content).toContain("More than 24 hours have passed");
+  const ask = await f.tools?.invoke(ctx, {
+    toolUseId: "tu_template",
+    name: "whatsapp_send_template",
+    input: {
+      to: "5535988887777",
+      template: "pedido_pronto",
+      language: "pt_BR",
+      why: "The client's order is ready and they wrote yesterday, past the window for a free-form answer.",
+    },
+  });
+  expect(ask?.type).toBe("approval");
+});
+
+test("what the business writes on the phone's app is kept and pauses the agent there, as the settings say", async () => {
+  const meta = fakeGraph();
+  await world(meta.http);
+  const row = await connect(meta.http);
+  await deliver(meta.http, row.id, fromClient("wamid.in1", "Oi"));
+  const echo = (id: string) =>
+    hook("smb_message_echoes", {
+      message_echoes: [
+        { from: "553599990000", to: "5535988887777", id, timestamp: "1", type: "text", text: { body: "Oi Ada!" } },
+      ],
+    });
+  await deliver(meta.http, row.id, echo("wamid.phone1"));
+  const conversation = async () => (await f.db.select().from(schema.whatsappConversations))[0];
+  expect(await conversation()).toMatchObject({ agentPausedUntil: null });
+  expect((await conversation())?.agentPausedAt).not.toBeNull();
+  const [phone] = await f.db
+    .select()
+    .from(schema.whatsappMessages)
+    .where(eq(schema.whatsappMessages.wamid, "wamid.phone1"));
+  expect(phone).toMatchObject({ author: "phone", text: "Oi Ada!", status: "sent" });
+
+  await f.db.update(schema.whatsappConversations).set({ agentPausedAt: null });
+  await f.db
+    .insert(schema.whatsappSettings)
+    .values({ connectionId: row.id, orgId: f.org.id, onPersonReply: "pause_for", pauseHours: 2 });
+  await deliver(meta.http, row.id, echo("wamid.phone2"));
+  const paused = await conversation();
+  const hours = ((paused?.agentPausedUntil?.getTime() ?? 0) - (paused?.agentPausedAt?.getTime() ?? 0)) / 3600_000;
+  expect(hours).toBeCloseTo(2, 5);
+
+  await f.db.update(schema.whatsappConversations).set({ agentPausedAt: null, agentPausedUntil: null });
+  await f.db.update(schema.whatsappSettings).set({ onPersonReply: "keep" });
+  await deliver(meta.http, row.id, echo("wamid.phone3"));
+  expect((await conversation())?.agentPausedAt).toBeNull();
+});

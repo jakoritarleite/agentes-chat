@@ -14105,6 +14105,11 @@
         "2": "Berichtsjablonen maken",
         "ask": "Berichten versturen vraagt altijd om jouw goedkeuring"
       },
+      "whatsapp_own": {
+        "1": "Lezen wat klanten naar je nummer schrijven",
+        "2": "Klanten antwoorden tot 24 uur na hun laatste bericht",
+        "ask": "Sjabloonberichten, die Meta in rekening brengt, vragen altijd om je goedkeuring"
+      },
       "database": {
         "1": "De tabellen bekijken",
         "2": "De data bevragen om te antwoorden",
@@ -15418,6 +15423,10 @@
     "telegram": {
       "token": "Bottoken",
       "steps": "Open in Telegram @BotFather, stuur /newbot, kies een naam en een gebruikersnaam die op “bot” eindigt en plak hier de token die je krijgt. Om een groep te lezen, voeg je de bot toe. Om in een kanaal te posten, maak je hem daar admin."
+    },
+    "whatsapp": {
+      "token": "Token van de systeemgebruiker",
+      "steps": "Maak in de bedrijfsinstellingen van Meta een systeemgebruiker met beheerrechten, geef die de Meta-app waarmee WhatsApp is ingesteld en je WhatsApp Business-account met volledige controle, en maak een token dat nooit verloopt met whatsapp_business_messaging en whatsapp_business_management. Plak het hier: agentes.chat vindt het nummer en richt de webhook van de app erop."
     },
     "x": {
       "consent": "Agents met toegang tot X posten zelf op dit account. Een post verwijderen vraagt eerst, en de pagina van elke agent beperkt wat hij mag. Een X-account werkt in één workspace tegelijk."

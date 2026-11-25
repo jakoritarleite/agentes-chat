@@ -23,6 +23,14 @@ import { auditLabel, personalTool, usableConnections } from "../personal";
 import { NATIVE_SERVICES } from "./services";
 import { ingestTelegramUpdates, pollTelegram, type TgUpdate } from "./telegram";
 import { type NativeCall, NativeError } from "./types";
+import {
+  ingestWhatsApp,
+  pauseForPersonReply,
+  type WaPayload,
+  type WhatsAppHeard,
+  whatsappChallenge,
+  whatsappSignatureOk,
+} from "./whatsapp";
 
 /** The answer an agent reads for a vendor's refusal: its words and one way out (`data.code`). */
 export async function nativeFailure(
@@ -237,6 +245,66 @@ export async function handleTelegramWebhook(
   const update = JSON.parse(raw) as TgUpdate;
   const heard = await ingestTelegramUpdates(deps.db, connection, [update]);
   return { fired: await fireTelegramRoutines(deps.db, connection, heard) };
+}
+
+// ── WhatsApp's webhook (ADR 0243) ────────────────────────────────────────────
+
+/** A live WhatsApp connection by the id in its webhook address, or null. */
+async function whatsappConnection(db: Database, connectionId: string) {
+  if (!UUID.test(connectionId)) return null;
+  const [row] = await db
+    .select()
+    .from(connectorConnections)
+    .where(
+      and(
+        eq(connectorConnections.id, connectionId),
+        eq(connectorConnections.connector, "whatsapp"),
+        isNull(connectorConnections.revokedAt),
+      ),
+    );
+  return row ?? null;
+}
+
+/**
+ * `GET /api/webhooks/whatsapp/{connectionId}`: Meta checks the address with this connection's verify token and gets
+ * its `hub.challenge` back. Any other call, or a server without the app: `NotFoundError`.
+ */
+export async function answerWhatsAppCheck(
+  deps: Pick<ConnectorDeps, "db" | "oauthApps">,
+  connectionId: string,
+  query: Record<string, string | undefined>,
+): Promise<string> {
+  const app = deps.oauthApps?.whatsapp;
+  const connection = app ? await whatsappConnection(deps.db, connectionId) : null;
+  const challenge = app && connection ? whatsappChallenge(app, connection.id, query) : null;
+  if (challenge === null) throw new NotFoundError("No WhatsApp number is listening here");
+  return challenge;
+}
+
+/**
+ * `POST /api/webhooks/whatsapp/{connectionId}`: what Meta sends for the number, signed with the app's secret
+ * (`X-Hub-Signature-256`, checked before the body is read as JSON). Unknown connection or a bad signature:
+ * `NotFoundError`. Keeps the messages and statuses, and pauses the agent on a conversation a person answered on the
+ * phone's WhatsApp Business app, as the connection's settings say.
+ */
+export async function handleWhatsAppWebhook(
+  deps: Pick<ConnectorDeps, "db" | "oauthApps">,
+  connectionId: string,
+  signature: string | null,
+  raw: string,
+): Promise<{ heard: WhatsAppHeard[]; connection: ConnectorConnection }> {
+  const app = deps.oauthApps?.whatsapp;
+  const connection = app ? await whatsappConnection(deps.db, connectionId) : null;
+  if (!app || !connection || !whatsappSignatureOk(app, raw, signature)) {
+    throw new NotFoundError("No WhatsApp number is listening here");
+  }
+  const { fromClients, fromPhone } = await ingestWhatsApp(deps.db, connection, JSON.parse(raw) as WaPayload);
+  await pauseForPersonReply(
+    deps.db,
+    connection.id,
+    fromPhone.map((m) => m.conversationId),
+  );
+  return { heard: fromClients, connection };
 }
 
 /** Bots on a server the internet doesn't reach: their updates by `getUpdates`, on the worker loop. */

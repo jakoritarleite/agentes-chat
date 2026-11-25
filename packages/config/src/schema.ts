@@ -943,6 +943,19 @@ export const envVars = {
       "Configuration ID of the app's Facebook Login for Business configuration (a system-user token that doesn't expire; ad accounts and Pages).",
     section: "Connectors",
   },
+  CONNECTOR_WHATSAPP_APP_ID: {
+    schema: z.string().optional(),
+    description:
+      "App id of this server's Meta app with the WhatsApp use case, for the WhatsApp connector of our own (Cloud API, ADR 0243). Set together with `CONNECTOR_WHATSAPP_APP_SECRET`; a workspace then connects its number with a system user's token. Webhook callback: the address the connection shows, `{PUBLIC_URL}/api/webhooks/whatsapp/{connectionId}`, which needs a public `PUBLIC_URL`. Without them, WhatsApp connects through Composio, when it is set up, and only sends.",
+    section: "Connectors",
+  },
+  CONNECTOR_WHATSAPP_APP_SECRET: {
+    schema: z.string().optional(),
+    description:
+      "App secret of this server's Meta app for WhatsApp: it checks every webhook call's `X-Hub-Signature-256`.",
+    section: "Connectors",
+    secret: true,
+  },
   CONNECTOR_TIKTOK_CLIENT_KEY: {
     schema: z.string().optional(),
     description:

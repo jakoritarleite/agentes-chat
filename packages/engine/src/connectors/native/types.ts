@@ -85,8 +85,15 @@ export interface NativeApp {
 
 export interface NativeService {
   tools: Record<string, NativeTool>;
-  /** The account a sign-in or a pasted key reaches (`@handle` and the vendor's id), once after it. */
-  account?(secret: ConnectionSecret, http: typeof fetch): Promise<{ label: string; id: string }>;
+  /**
+   * The account a sign-in or a pasted key reaches (`@handle` and the vendor's id), once after it, with the server's app
+   * for the service when it has one. `secret`: what it found that calls need later, kept with the key.
+   */
+  account?(
+    secret: ConnectionSecret,
+    http: typeof fetch,
+    app?: NativeApp,
+  ): Promise<{ label: string; id: string; secret?: Partial<ConnectionSecret> }>;
   /** Right after the code: a longer-lived token for the short one (Threads' 60 days). */
   exchange?(token: NativeToken, app: NativeApp, http: typeof fetch): Promise<NativeToken>;
   /** A token renewed by a call of its own rather than OAuth's refresh grant (Threads), `refreshBefore` ms ahead. */
@@ -103,6 +110,7 @@ export interface NativeService {
     connection: NativeConnection,
     http: typeof fetch,
     publicBase: string | null,
+    app?: NativeApp,
   ): Promise<ConnectionSecret | undefined>;
 }
 

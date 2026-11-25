@@ -580,6 +580,34 @@ export const CONNECTOR_CATALOG: Record<string, ConnectorDefinition> = {
       },
     },
   },
+  // Only with this server's Meta app (`CONNECTOR_WHATSAPP_APP_ID`): otherwise the Composio preset of the same id.
+  whatsapp: {
+    id: "whatsapp",
+    category: "social",
+    label: "WhatsApp",
+    description: "Your WhatsApp Business number, through your own Meta app: read what clients write and answer them.",
+    serverUrl: "https://graph.facebook.com",
+    auth: ["api_key"],
+    native: true,
+    scopes: {
+      "messages.read": s("Read conversations", "List the number's conversations and read what clients wrote."),
+      "messages.write": s(
+        "Answer clients",
+        "Answer a client within 24 hours of their last message. A template message, which may start a conversation and is billed by Meta, asks for approval.",
+      ),
+    },
+    tools: {
+      list_chats: { scope: "messages.read", ours: true },
+      read_messages: { scope: "messages.read", ours: true },
+      send_message: { scope: "messages.write", ours: true, title: "Answer {to} on WhatsApp" },
+      send_template: {
+        scope: "messages.write",
+        ours: true,
+        sensitive: true,
+        title: "Send the WhatsApp template {template} to {to}",
+      },
+    },
+  },
 };
 
 /** Our scope string for a connector scope, as stored in `agent_scopes`: `github:pr.merge`. */

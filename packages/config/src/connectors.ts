@@ -14,6 +14,8 @@ export function connectorOAuthApps(
     x: pair(config.CONNECTOR_X_CLIENT_ID, config.CONNECTOR_X_CLIENT_SECRET),
     threads: pair(config.CONNECTOR_THREADS_APP_ID, config.CONNECTOR_THREADS_APP_SECRET),
     tiktok: pair(config.CONNECTOR_TIKTOK_CLIENT_KEY, config.CONNECTOR_TIKTOK_CLIENT_SECRET),
+    // Not an OAuth sign-in: the app's id and secret name the number's token (debug_token) and check webhook calls.
+    whatsapp: pair(config.CONNECTOR_WHATSAPP_APP_ID, config.CONNECTOR_WHATSAPP_APP_SECRET),
     // Meta Ads signs in only through its Login for Business configuration.
     "meta-ads": config.CONNECTOR_META_ADS_CONFIG_ID
       ? (() => {

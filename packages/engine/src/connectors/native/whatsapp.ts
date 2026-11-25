@@ -1,0 +1,687 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { and, type Database, desc, eq, inArray, schema, sql } from "@agenteschat/db";
+import type { ToolOutput } from "../../tools/types";
+import type { ConnectionSecret } from "../connections";
+import {
+  json,
+  type NativeApp,
+  type NativeConnection,
+  NativeError,
+  type NativeService,
+  type NativeTool,
+  pageSize,
+  str,
+} from "./types";
+
+/**
+ * WhatsApp through this server's own Meta app (ADR 0243): a workspace connects its number with a system user's token,
+ * and the Cloud API's webhook brings what clients write, the status of what was sent, and what the business wrote
+ * on the WhatsApp Business app (`smb_message_echoes`, a number shared with the app). Meta keeps no history to read
+ * back, so a conversation is these rows.
+ */
+
+const { whatsappConversations, whatsappMessages, whatsappSettings } = schema;
+const API = "https://graph.facebook.com/v27.0";
+/** Meta's customer service window: free-form answers only this long after the client's last message. */
+export const WHATSAPP_WINDOW_MS = 24 * 3600_000;
+const TEXT_MAX = 4096;
+/** Meta's error codes for a send past the window, and for its rate limits. */
+const OUTSIDE_WINDOW = 131047;
+const RATE_LIMITED = new Set([4, 17, 613, 80007, 130429, 131048, 131056]);
+
+interface GraphError {
+  message?: string;
+  code?: number;
+  error_data?: { details?: string };
+}
+
+/** One Graph API call. `writes`: a timeout may have happened on Meta's side. */
+async function graph<T>(
+  http: typeof fetch,
+  token: string,
+  path: string,
+  init: { method?: "GET" | "POST"; body?: unknown; query?: Record<string, string> } = {},
+  writes = false,
+): Promise<T> {
+  const url = new URL(`${API}/${path.replace(/^\//, "")}`);
+  for (const [k, v] of Object.entries(init.query ?? {})) url.searchParams.set(k, v);
+  let res: Response;
+  try {
+    res = await http(url, {
+      method: init.method ?? "GET",
+      signal: AbortSignal.timeout(30_000),
+      headers: {
+        authorization: `Bearer ${token}`,
+        ...(init.body === undefined ? {} : { "content-type": "application/json" }),
+      },
+      ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+    });
+  } catch {
+    throw writes
+      ? new NativeError(
+          "connector.unknown_result",
+          "WhatsApp didn't answer in time: the message may have gone. Read the conversation (read_messages) before sending again.",
+        )
+      : new NativeError("connector.failed", "WhatsApp didn't answer. Try again in a minute.");
+  }
+  const answer = (await res.json().catch(() => ({}))) as { error?: GraphError } & T;
+  if (res.ok && !answer.error) return answer;
+  const error = answer.error ?? {};
+  const said = (error.error_data?.details ?? error.message ?? `HTTP ${res.status}`).slice(0, 300);
+  if (error.code === 190 || res.status === 401) {
+    throw new NativeError(
+      "connector.needs_reconnect",
+      "Meta refused the WhatsApp token (expired or revoked): someone who manages connectors reconnects it with a new system user token.",
+    );
+  }
+  if (error.code === OUTSIDE_WINDOW) {
+    throw new NativeError(
+      "connector.refused",
+      "More than 24 hours have passed since this client last wrote: WhatsApp takes only a template message now (send_template). Nothing was sent.",
+    );
+  }
+  if ((error.code !== undefined && RATE_LIMITED.has(error.code)) || res.status === 429) {
+    const at = new Date(Date.now() + 60_000);
+    throw new NativeError(
+      "connector.rate_limited",
+      `WhatsApp takes no more from this number for now: try again after ${at.toISOString().slice(11, 16)} UTC. Nothing was sent.`,
+      at,
+    );
+  }
+  if (res.status >= 500)
+    throw new NativeError("connector.failed", "WhatsApp is busy right now. Try again in a minute.");
+  throw new NativeError("connector.refused", `WhatsApp refused it: "${said}"`);
+}
+
+const tokenOf = (secret: ConnectionSecret) => {
+  if (!secret.apiKey)
+    throw new NativeError("connector.needs_reconnect", "The WhatsApp token is missing: reconnect it.");
+  return secret.apiKey;
+};
+
+const appToken = (app: NativeApp) => `${app.clientId}|${app.clientSecret}`;
+
+// ── Webhook (Meta's GET check, the signature, the payload) ───────────────────
+
+/** Where Meta sends a connection's webhook calls on this server. */
+export const whatsappWebhookPath = (connectionId: string) => `/api/webhooks/whatsapp/${connectionId}`;
+
+/**
+ * The `hub.verify_token` of a connection: derived from the app's secret, so it is never stored, and the same when
+ * Meta checks the address while the connection is still being saved.
+ */
+export const whatsappVerifyToken = (app: NativeApp, connectionId: string) =>
+  createHmac("sha256", app.clientSecret).update(`whatsapp-verify|${connectionId}`).digest("hex");
+
+const sameText = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
+/** Meta's GET check: the `hub.challenge` to answer with, or null when the token isn't this connection's. */
+export function whatsappChallenge(app: NativeApp, connectionId: string, query: Record<string, string | undefined>) {
+  const token = query["hub.verify_token"] ?? "";
+  if (query["hub.mode"] !== "subscribe" || !sameText(token, whatsappVerifyToken(app, connectionId))) return null;
+  return query["hub.challenge"] ?? null;
+}
+
+/** `X-Hub-Signature-256`: the HMAC-SHA256 of the raw body under the app's secret, compared in constant time. */
+export function whatsappSignatureOk(app: NativeApp, raw: string, header: string | null) {
+  const given = header?.startsWith("sha256=") ? header.slice(7) : "";
+  return given.length > 0 && sameText(given, createHmac("sha256", app.clientSecret).update(raw).digest("hex"));
+}
+
+interface WaMessage {
+  from?: string;
+  to?: string;
+  id: string;
+  timestamp?: string | number;
+  type?: string;
+  text?: { body?: string };
+  image?: { caption?: string };
+  video?: { caption?: string };
+  document?: { caption?: string; filename?: string };
+  location?: { latitude?: number; longitude?: number; name?: string; address?: string };
+  reaction?: { emoji?: string };
+  button?: { text?: string };
+  interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string } };
+  contacts?: { name?: { formatted_name?: string } }[];
+}
+interface WaStatus {
+  id: string;
+  status: string;
+  timestamp?: string | number;
+  recipient_id?: string;
+  errors?: { code?: number; title?: string; message?: string; error_data?: { details?: string } }[];
+}
+interface WaValue {
+  metadata?: { phone_number_id?: string };
+  contacts?: { wa_id?: string; profile?: { name?: string } }[];
+  messages?: WaMessage[];
+  statuses?: WaStatus[];
+  message_echoes?: WaMessage[];
+}
+export interface WaPayload {
+  object?: string;
+  entry?: { id?: string; changes?: { field?: string; value?: WaValue }[] }[];
+}
+
+const atOf = (ts: string | number | undefined) => {
+  const seconds = Number(ts);
+  return Number.isFinite(seconds) && seconds > 0 ? new Date(seconds * 1000) : new Date();
+};
+
+const digits = (v: string) => v.replace(/\D/g, "");
+
+/** What a message says when it isn't text: "[photo] caption", "[location] …", the button the client tapped. */
+export function whatsappBody(m: WaMessage): string {
+  const join = (tag: string, text?: string) => [tag, text].filter(Boolean).join(" ");
+  switch (m.type) {
+    case "text":
+      return m.text?.body ?? "";
+    case "image":
+      return join("[photo]", m.image?.caption);
+    case "video":
+      return join("[video]", m.video?.caption);
+    case "audio":
+      return "[voice message]";
+    case "sticker":
+      return "[sticker]";
+    case "document":
+      return join(`[file ${m.document?.filename ?? ""}]`.replace(" ]", "]"), m.document?.caption);
+    case "location": {
+      const l = m.location ?? {};
+      return join(
+        "[location]",
+        [l.name, l.address, `${l.latitude ?? "?"},${l.longitude ?? "?"}`].filter(Boolean).join(", "),
+      );
+    }
+    case "reaction":
+      return `[reacted ${m.reaction?.emoji ?? ""}]`.replace(" ]", "]");
+    case "button":
+      return m.button?.text ?? "[button]";
+    case "interactive":
+      return m.interactive?.button_reply?.title ?? m.interactive?.list_reply?.title ?? "[answer]";
+    case "contacts":
+      return join("[contact]", m.contacts?.[0]?.name?.formatted_name);
+    default:
+      return `[${m.type ?? "message"}]`;
+  }
+}
+
+/** A status only moves forward (a late `delivered` never undoes `read`); `failed` wins. */
+const STATUS_RANK: Record<string, number> = { sent: 1, delivered: 2, read: 3, played: 3, failed: 4 };
+
+/** The conversation of a client, made on their first message, with what Meta told of them. */
+async function conversationOf(
+  db: Database,
+  connection: NativeConnection,
+  waId: string,
+  fields: { name?: string | null; at: Date; fromClient: boolean },
+) {
+  const [row] = await db
+    .insert(whatsappConversations)
+    .values({
+      orgId: connection.orgId,
+      connectionId: connection.id,
+      waId,
+      name: fields.name ?? null,
+      lastMessageAt: fields.at,
+      lastClientAt: fields.fromClient ? fields.at : null,
+    })
+    .onConflictDoUpdate({
+      target: [whatsappConversations.connectionId, whatsappConversations.waId],
+      set: {
+        name: fields.name ? fields.name : sql`${whatsappConversations.name}`,
+        lastMessageAt: sql`greatest(${whatsappConversations.lastMessageAt}, ${fields.at})`,
+        ...(fields.fromClient
+          ? { lastClientAt: sql`greatest(coalesce(${whatsappConversations.lastClientAt}, ${fields.at}), ${fields.at})` }
+          : {}),
+      },
+    })
+    .returning();
+  if (!row) throw new Error("conversation not kept");
+  return row;
+}
+
+export interface WhatsAppHeard {
+  conversationId: string;
+  waId: string;
+  name: string | null;
+  wamid: string;
+  text: string;
+}
+
+/**
+ * Keeps what a webhook call carries for this connection's number (each message once, by its `wamid`) and moves the
+ * status of what was sent. Returns the new messages: from clients, and the ones written on the phone's app.
+ */
+export async function ingestWhatsApp(
+  db: Database,
+  connection: NativeConnection,
+  payload: WaPayload,
+): Promise<{ fromClients: WhatsAppHeard[]; fromPhone: WhatsAppHeard[] }> {
+  const fromClients: WhatsAppHeard[] = [];
+  const fromPhone: WhatsAppHeard[] = [];
+  for (const entry of payload.entry ?? []) {
+    for (const change of entry.changes ?? []) {
+      const value = change.value ?? {};
+      // Other numbers of the same business account reach the app's one webhook too.
+      if (value.metadata?.phone_number_id && value.metadata.phone_number_id !== connection.accountId) continue;
+      const names = new Map((value.contacts ?? []).map((c) => [c.wa_id ?? "", c.profile?.name ?? null]));
+      const keep = async (m: WaMessage, waId: string, author: "client" | "phone", into: WhatsAppHeard[]) => {
+        const at = atOf(m.timestamp);
+        const name = author === "client" ? (names.get(waId) ?? null) : null;
+        const conversation = await conversationOf(db, connection, waId, { name, at, fromClient: author === "client" });
+        const text = whatsappBody(m).slice(0, TEXT_MAX);
+        const added = await db
+          .insert(whatsappMessages)
+          .values({
+            orgId: connection.orgId,
+            connectionId: connection.id,
+            conversationId: conversation.id,
+            wamid: m.id,
+            author,
+            kind: m.type ?? "unknown",
+            text,
+            status: author === "client" ? "received" : "sent",
+            at,
+          })
+          .onConflictDoNothing()
+          .returning({ id: whatsappMessages.id });
+        if (added.length > 0)
+          into.push({ conversationId: conversation.id, waId, name: conversation.name, wamid: m.id, text });
+      };
+      if (change.field === "messages") {
+        for (const m of value.messages ?? []) if (m.from) await keep(m, digits(m.from), "client", fromClients);
+        for (const s of value.statuses ?? []) await moveStatus(db, connection, s);
+      } else if (change.field === "smb_message_echoes") {
+        for (const m of value.message_echoes ?? []) if (m.to) await keep(m, digits(m.to), "phone", fromPhone);
+      }
+    }
+  }
+  return { fromClients, fromPhone };
+}
+
+async function moveStatus(db: Database, connection: NativeConnection, s: WaStatus) {
+  const rank = STATUS_RANK[s.status];
+  if (!rank) return;
+  const failure = s.errors?.[0];
+  const error =
+    s.status === "failed"
+      ? (failure?.error_data?.details ?? failure?.message ?? failure?.title ?? "WhatsApp didn't deliver it").slice(
+          0,
+          300,
+        )
+      : null;
+  await db
+    .update(whatsappMessages)
+    .set({ status: s.status, ...(error ? { error } : {}) })
+    .where(
+      and(
+        eq(whatsappMessages.connectionId, connection.id),
+        eq(whatsappMessages.wamid, s.id),
+        sql`(case ${whatsappMessages.status} when 'sent' then 1 when 'delivered' then 2 when 'read' then 3 when 'played' then 3 when 'failed' then 4 else 0 end) < ${rank}`,
+      ),
+    );
+}
+
+// ── Sending (the agent's tools, and a person's answer in the app) ────────────
+
+/** Whether a client may get a free-form answer now: they wrote in the last 24 hours. */
+export const windowOpen = (lastClientAt: Date | null, now = new Date()) =>
+  lastClientAt !== null && now.getTime() - lastClientAt.getTime() < WHATSAPP_WINDOW_MS;
+
+type Author = { author: "agent"; agentId: string } | { author: "person"; userId: string };
+
+/** Sends a message to a client and keeps it in their conversation (refused past the 24-hour window for free text). */
+export async function sendWhatsApp(
+  means: { db: Database; http: typeof fetch; secret: ConnectionSecret; connection: NativeConnection },
+  to: string,
+  message: { kind: "text"; text: string } | { kind: "template"; name: string; language: string; params: string[] },
+  by: Author,
+  now = new Date(),
+) {
+  const { db, http, secret, connection } = means;
+  const waId = digits(to);
+  if (waId.length < 8) throw new NativeError("connector.refused", `"${to}" isn't a WhatsApp number.`);
+  if (!connection.accountId)
+    throw new NativeError("connector.needs_reconnect", "The WhatsApp number isn't known: reconnect it.");
+  const [existing] = await db
+    .select()
+    .from(whatsappConversations)
+    .where(and(eq(whatsappConversations.connectionId, connection.id), eq(whatsappConversations.waId, waId)));
+  if (message.kind === "text" && !windowOpen(existing?.lastClientAt ?? null, now)) {
+    throw new NativeError(
+      "connector.refused",
+      existing
+        ? "More than 24 hours have passed since this client last wrote: WhatsApp takes only a template message now (send_template). Nothing was sent."
+        : "This client has never written to the number: WhatsApp takes only a template message to start a conversation (send_template). Nothing was sent.",
+    );
+  }
+  const body =
+    message.kind === "text"
+      ? { type: "text", text: { body: message.text, preview_url: true } }
+      : {
+          type: "template",
+          template: {
+            name: message.name,
+            language: { code: message.language },
+            ...(message.params.length > 0
+              ? { components: [{ type: "body", parameters: message.params.map((text) => ({ type: "text", text })) }] }
+              : {}),
+          },
+        };
+  const answer = await graph<{ messages?: { id: string }[] }>(
+    http,
+    tokenOf(secret),
+    `${connection.accountId}/messages`,
+    { method: "POST", body: { messaging_product: "whatsapp", recipient_type: "individual", to: waId, ...body } },
+    true,
+  );
+  const wamid = answer.messages?.[0]?.id ?? null;
+  const conversation = existing ?? (await conversationOf(db, connection, waId, { at: now, fromClient: false }));
+  if (existing) {
+    await db.update(whatsappConversations).set({ lastMessageAt: now }).where(eq(whatsappConversations.id, existing.id));
+  }
+  const text =
+    message.kind === "text" ? message.text : `[template ${message.name}] ${message.params.join(" · ")}`.trim();
+  const [row] = await db
+    .insert(whatsappMessages)
+    .values({
+      orgId: connection.orgId,
+      connectionId: connection.id,
+      conversationId: conversation.id,
+      wamid,
+      author: by.author,
+      agentId: by.author === "agent" ? by.agentId : null,
+      userId: by.author === "person" ? by.userId : null,
+      kind: message.kind,
+      text: text.slice(0, TEXT_MAX),
+      status: "sent",
+      at: now,
+    })
+    .onConflictDoNothing()
+    .returning();
+  return { wamid, conversationId: conversation.id, message: row ?? null };
+}
+
+const toInput = {
+  type: "string",
+  minLength: 8,
+  maxLength: 20,
+  description: "The client's WhatsApp number in international form, as list_chats gives it (5511999998888).",
+} as const;
+
+const AUTHORS: Record<string, string> = {
+  agent: "the agent",
+  person: "a person in the app",
+  phone: "the WhatsApp Business app",
+};
+
+const sent = (what: string, wamid: string | null): ToolOutput => ({
+  content: `${what}${wamid ? ` (${wamid})` : ""}.`,
+  data: { messageId: wamid },
+});
+
+const tools: Record<string, NativeTool> = {
+  list_chats: {
+    external: true,
+    description:
+      "The number's WhatsApp conversations, the most recent first: each client's number (`to` for the other tools), the name on their profile, when they last wrote, and whether a free-form answer is still allowed (within 24 hours of their last message).",
+    input: { properties: {} },
+    async run(_input, call) {
+      const rows = await call.db
+        .select()
+        .from(whatsappConversations)
+        .where(eq(whatsappConversations.connectionId, call.connection.id))
+        .orderBy(desc(whatsappConversations.lastMessageAt))
+        .limit(50);
+      if (rows.length === 0) {
+        return {
+          content: `No client has written to ${call.connection.accountLabel ?? "the number"} since it was connected.`,
+        };
+      }
+      return json(
+        rows.map((r) => ({
+          to: r.waId,
+          name: r.name,
+          last_message_at: r.lastMessageAt.toISOString(),
+          client_last_wrote_at: r.lastClientAt?.toISOString() ?? null,
+          can_answer_freely: windowOpen(r.lastClientAt),
+        })),
+      );
+    },
+  },
+  read_messages: {
+    external: true,
+    description:
+      "The last messages of one WhatsApp conversation, oldest first: what the client wrote and what was answered (by an agent, by a person in the app, or on the phone's WhatsApp Business app), with each answer's delivery status. Only what came since the number was connected.",
+    input: {
+      properties: {
+        to: toInput,
+        limit: { type: "integer", minimum: 1, maximum: 50, description: "How many (default 10)." },
+      },
+      required: ["to"],
+    },
+    async run(input, call) {
+      const rows = await call.db
+        .select({ m: whatsappMessages, name: whatsappConversations.name })
+        .from(whatsappMessages)
+        .innerJoin(whatsappConversations, eq(whatsappConversations.id, whatsappMessages.conversationId))
+        .where(
+          and(
+            eq(whatsappMessages.connectionId, call.connection.id),
+            eq(whatsappConversations.waId, digits(str(input.to))),
+          ),
+        )
+        .orderBy(desc(whatsappMessages.at))
+        .limit(pageSize(input.limit));
+      if (rows.length === 0) return { content: "Nothing in this conversation yet." };
+      return json(
+        rows.reverse().map(({ m, name }) => ({
+          from: m.author === "client" ? (name ?? "the client") : AUTHORS[m.author],
+          text: m.text,
+          at: m.at.toISOString(),
+          ...(m.author === "client" ? {} : { status: m.status, ...(m.error ? { error: m.error } : {}) }),
+        })),
+      );
+    },
+  },
+  send_message: {
+    description:
+      "Answer a client on WhatsApp, as the business's number: plain text up to 4,096 characters. Only within 24 hours of the client's last message; after that, or to someone who never wrote, use send_template.",
+    input: {
+      properties: { to: toInput, text: { type: "string", minLength: 1, maxLength: TEXT_MAX } },
+      required: ["to", "text"],
+    },
+    async run(input, call) {
+      const { wamid } = await sendWhatsApp(
+        call,
+        str(input.to),
+        { kind: "text", text: str(input.text) },
+        {
+          author: "agent",
+          agentId: call.ctx.agentId,
+        },
+      );
+      return sent("Sent", wamid);
+    },
+  },
+  send_template: {
+    description:
+      "Send an approved WhatsApp message template: the only message WhatsApp takes past the 24-hour window or to start a conversation. Meta bills it. `params` fill the template's body placeholders in order ({{1}}, {{2}}…).",
+    input: {
+      properties: {
+        to: toInput,
+        template: { type: "string", minLength: 1, maxLength: 512, description: "The template's name, as approved." },
+        language: {
+          type: "string",
+          minLength: 2,
+          maxLength: 10,
+          description: "Its language code, such as pt_BR or en_US.",
+        },
+        params: { type: "array", items: { type: "string", maxLength: 1024 }, maxItems: 20 },
+      },
+      required: ["to", "template", "language"],
+    },
+    async run(input, call) {
+      const params = Array.isArray(input.params) ? input.params.map(str) : [];
+      const { wamid } = await sendWhatsApp(
+        call,
+        str(input.to),
+        { kind: "template", name: str(input.template), language: str(input.language), params },
+        { author: "agent", agentId: call.ctx.agentId },
+      );
+      return sent(`Sent the template ${str(input.template)}`, wamid);
+    },
+  },
+};
+
+// ── Connecting ───────────────────────────────────────────────────────────────
+
+interface Granular {
+  scope: string;
+  target_ids?: string[];
+}
+interface PhoneNumber {
+  id: string;
+  display_phone_number?: string;
+  verified_name?: string;
+}
+
+const NEEDS_APP =
+  "This server has no Meta app for WhatsApp: set CONNECTOR_WHATSAPP_APP_ID and CONNECTOR_WHATSAPP_APP_SECRET, then restart.";
+
+export const whatsapp: NativeService = {
+  tools,
+  /**
+   * The number the token reaches: the business accounts its system user was given (`debug_token`'s granular scopes)
+   * and their numbers. One number is the connection; several are refused by name rather than one picked.
+   */
+  async account(secret, http, app) {
+    if (!app) throw new NativeError("connector.refused", NEEDS_APP);
+    const token = tokenOf(secret);
+    const debug = await graph<{
+      data?: { is_valid?: boolean; app_id?: string; granular_scopes?: Granular[] };
+    }>(http, appToken(app), "debug_token", { query: { input_token: token } });
+    const data = debug.data ?? {};
+    if (!data.is_valid) throw new NativeError("connector.refused", "Meta says this token isn't valid.");
+    if (data.app_id && data.app_id !== app.clientId) {
+      throw new NativeError(
+        "connector.refused",
+        "This token is of another Meta app: make it with a system user of the app this server is set up with (CONNECTOR_WHATSAPP_APP_ID).",
+      );
+    }
+    const wabaIds = [
+      ...new Set(
+        (data.granular_scopes ?? [])
+          .filter((g) => g.scope === "whatsapp_business_messaging" || g.scope === "whatsapp_business_management")
+          .flatMap((g) => g.target_ids ?? []),
+      ),
+    ];
+    if (wabaIds.length === 0) {
+      throw new NativeError(
+        "connector.refused",
+        "This token reaches no WhatsApp Business account: give its system user the account (full control) with the whatsapp_business_messaging and whatsapp_business_management permissions.",
+      );
+    }
+    const numbers: (PhoneNumber & { wabaId: string })[] = [];
+    for (const wabaId of wabaIds) {
+      const page = await graph<{ data?: PhoneNumber[] }>(http, token, `${wabaId}/phone_numbers`, {
+        query: { fields: "id,display_phone_number,verified_name" },
+      });
+      for (const n of page.data ?? []) numbers.push({ ...n, wabaId });
+    }
+    const [number] = numbers;
+    if (!number) throw new NativeError("connector.refused", "The WhatsApp Business account has no phone number yet.");
+    if (numbers.length > 1) {
+      throw new NativeError(
+        "connector.refused",
+        `This token reaches ${numbers.length} numbers (${numbers.map((n) => n.display_phone_number ?? n.id).join(", ")}): connecting one of several isn't supported yet. Use a system user that has only the account of the number to connect.`,
+      );
+    }
+    const shown = number.display_phone_number ?? number.id;
+    return {
+      label: number.verified_name ? `${number.verified_name} (${shown})` : shown,
+      id: number.id,
+      secret: { wabaId: number.wabaId },
+    };
+  },
+  /**
+   * Once stored: the business account sends its events to this app (`subscribed_apps`), and, where the internet
+   * reaches this server, the app's webhook points at this connection's address with its fields.
+   */
+  async connected(secret, connection, http, publicBase, app) {
+    if (!secret.wabaId || !app) return undefined;
+    await graph(http, tokenOf(secret), `${secret.wabaId}/subscribed_apps`, { method: "POST" }, true);
+    if (!publicBase) return undefined;
+    await graph(
+      http,
+      appToken(app),
+      `${app.clientId}/subscriptions`,
+      {
+        method: "POST",
+        query: {
+          object: "whatsapp_business_account",
+          callback_url: `${publicBase.replace(/\/$/, "")}${whatsappWebhookPath(connection.id)}`,
+          verify_token: whatsappVerifyToken(app, connection.id),
+          fields: "messages,smb_message_echoes",
+        },
+      },
+      true,
+    );
+    return undefined;
+  },
+};
+
+// ── Settings (what a person's answer does to the agent) ──────────────────────
+
+export type OnPersonReply = "pause" | "pause_for" | "keep";
+export const ON_PERSON_REPLY: readonly OnPersonReply[] = ["pause", "pause_for", "keep"];
+
+export interface WhatsAppSettings {
+  onPersonReply: OnPersonReply;
+  pauseHours: number;
+}
+export const DEFAULT_WHATSAPP_SETTINGS: WhatsAppSettings = { onPersonReply: "pause", pauseHours: 12 };
+
+export async function whatsappSettingsOf(db: Database, connectionId: string): Promise<WhatsAppSettings> {
+  const [row] = await db.select().from(whatsappSettings).where(eq(whatsappSettings.connectionId, connectionId));
+  if (!row) return DEFAULT_WHATSAPP_SETTINGS;
+  const onPersonReply = ON_PERSON_REPLY.includes(row.onPersonReply as OnPersonReply)
+    ? (row.onPersonReply as OnPersonReply)
+    : DEFAULT_WHATSAPP_SETTINGS.onPersonReply;
+  return { onPersonReply, pauseHours: row.pauseHours };
+}
+
+/** The pause a person's answer puts on the agent, by the settings: null when the agent keeps answering. */
+export function pauseAfterPersonReply(settings: WhatsAppSettings, now = new Date()) {
+  if (settings.onPersonReply === "keep") return null;
+  return {
+    agentPausedAt: now,
+    agentPausedUntil:
+      settings.onPersonReply === "pause_for" ? new Date(now.getTime() + settings.pauseHours * 3600_000) : null,
+  };
+}
+
+/** Whether the agent answers this client now: not paused, or the pause's hours have passed. */
+export const whatsappAgentAnswers = (
+  c: { agentPausedAt: Date | null; agentPausedUntil: Date | null },
+  now = new Date(),
+) => c.agentPausedAt === null || (c.agentPausedUntil !== null && c.agentPausedUntil.getTime() <= now.getTime());
+
+/** Pauses the agent on these conversations after a person answered them, as the connection's settings say. */
+export async function pauseForPersonReply(
+  db: Database,
+  connectionId: string,
+  conversationIds: string[],
+  now = new Date(),
+) {
+  if (conversationIds.length === 0) return;
+  const pause = pauseAfterPersonReply(await whatsappSettingsOf(db, connectionId), now);
+  if (!pause) return;
+  await db
+    .update(whatsappConversations)
+    .set(pause)
+    .where(
+      and(eq(whatsappConversations.connectionId, connectionId), inArray(whatsappConversations.id, conversationIds)),
+    );
+}

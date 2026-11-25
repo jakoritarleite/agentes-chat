@@ -13553,6 +13553,11 @@
         "2": "创建消息模板",
         "ask": "发送消息始终需要你的审批"
       },
+      "whatsapp_own": {
+        "1": "读取客户发到你号码的消息",
+        "2": "在客户最后一条消息后的 24 小时内回复客户",
+        "ask": "由 Meta 收费的模板消息始终需要你的批准"
+      },
       "database": {
         "1": "查看数据表",
         "2": "查询数据来回答问题",
@@ -14840,6 +14845,10 @@
     "telegram": {
       "token": "机器人令牌",
       "steps": "在 Telegram 中打开 @BotFather，发送 /newbot，取一个名字和以“bot”结尾的用户名，然后把它给你的令牌粘贴到这里。要读取群组，把机器人加进去。要在频道发帖，把它设为那里的管理员。"
+    },
+    "whatsapp": {
+      "token": "系统用户令牌",
+      "steps": "在 Meta 的商务设置中创建一个管理员系统用户，为其分配配置了 WhatsApp 的 Meta 应用和你的 WhatsApp Business 账户（完全控制），并生成一个永不过期、带有 whatsapp_business_messaging 和 whatsapp_business_management 权限的令牌。粘贴到这里：agentes.chat 会找到该号码，并将应用的 Webhook 指向它。"
     },
     "x": {
       "consent": "获得 X 权限的智能体会自行在此账号发帖。删除帖子前会先询问，每个智能体的页面可以限制它能做的事。一个 X 账号同一时间只能在一个工作区使用。"

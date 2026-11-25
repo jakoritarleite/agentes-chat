@@ -98,7 +98,9 @@ const safeId = (id: string) => id.replace(/[^a-zA-Z0-9]/g, "_");
  */
 function capabilities(t: TFunction, exists: (key: string) => boolean, id: string, def?: ConnectorDef) {
   const tt = t as unknown as (key: string) => string;
-  const base = `connectors.can.${safeId(id)}`;
+  // A service we serve ourselves beside a preset of the same id (WhatsApp) has lines of its own.
+  const own = `connectors.can.${safeId(id)}_own`;
+  const base = def?.kind === "catalog" && exists(`${own}.1`) ? own : `connectors.can.${safeId(id)}`;
   if (exists(`${base}.1`)) {
     const lines = (["1", "2", "3"] as const)
       .filter((n) => exists(`${base}.${n}`))

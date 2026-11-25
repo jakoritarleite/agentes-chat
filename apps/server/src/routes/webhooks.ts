@@ -2,6 +2,7 @@ import { ComposioSignatureError } from "@agenteschat/adapters";
 import { connectorOAuthApps } from "@agenteschat/config";
 import {
   addGitHubRepoHook,
+  answerWhatsAppCheck,
   createWebhookEndpoint,
   ensureWebhookEndpoint,
   ForbiddenSignatureError,
@@ -10,6 +11,7 @@ import {
   handleMetaCallback,
   handleTelegramWebhook,
   handleWebhook,
+  handleWhatsAppWebhook,
   NotFoundError,
   openConnectorMedia,
   receiveRoutineHook,
@@ -119,6 +121,39 @@ export function registerWebhookReceiver(api: OpenAPIHono, deps: AppDeps) {
         raw,
       );
       if (result.fired > 0) deps.wakeWorkers?.();
+      return c.json({ ok: true }, 200);
+    } catch (error) {
+      if (error instanceof NotFoundError) return c.json({ error: "not found" }, 404);
+      if (error instanceof SyntaxError) return c.json({ error: "invalid body" }, 400);
+      throw error;
+    }
+  });
+  // A workspace's WhatsApp number (ADR 0243): Meta's check of the address, then its events signed with the app's secret.
+  const whatsappDeps = () => ({ db: deps.db, oauthApps: connectorOAuthApps(deps.config) });
+  api.get("/webhooks/whatsapp/:connectionId", async (c) => {
+    try {
+      const challenge = await answerWhatsAppCheck(whatsappDeps(), c.req.param("connectionId"), c.req.query());
+      return c.text(challenge, 200);
+    } catch (error) {
+      if (error instanceof NotFoundError) return c.json({ error: "not found" }, 404);
+      throw error;
+    }
+  });
+  api.post("/webhooks/whatsapp/:connectionId", async (c) => {
+    const ip = requestLimitIp(c.req.raw.headers, deps.config.TRUSTED_PROXIES);
+    if (!(await deps.adapters.rateLimiter.consume(`whatsapp-hook-ip:${ip}`, HOOK_LIMIT_PER_IP)).allowed) {
+      c.header("retry-after", "60");
+      return c.json({ error: "rate limited" }, 429);
+    }
+    const raw = await readWebhookText(c.req.raw, 1_000_000);
+    if (raw === null) return c.json({ error: "too large" }, 413);
+    try {
+      await handleWhatsAppWebhook(
+        whatsappDeps(),
+        c.req.param("connectionId"),
+        c.req.header("x-hub-signature-256") ?? null,
+        raw,
+      );
       return c.json({ ok: true }, 200);
     } catch (error) {
       if (error instanceof NotFoundError) return c.json({ error: "not found" }, 404);

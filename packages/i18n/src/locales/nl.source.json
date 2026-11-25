@@ -33988,6 +33988,15 @@
   "connectors.can.whatsapp.ask": {
     "value": "Sending messages always asks for your approval"
   },
+  "connectors.can.whatsapp_own.1": {
+    "value": "Read what clients write to your number"
+  },
+  "connectors.can.whatsapp_own.2": {
+    "value": "Answer clients within 24 hours of their last message"
+  },
+  "connectors.can.whatsapp_own.ask": {
+    "value": "Template messages, which Meta bills, always ask for your approval"
+  },
   "connectors.can.database.1": {
     "value": "See the tables"
   },
@@ -37710,6 +37719,12 @@
   },
   "connectFlow.telegram.steps": {
     "value": "In Telegram, open @BotFather, send /newbot, pick a name and a username that ends in “bot”, then paste the token it gives you here. To read a group, add the bot to it. To post in a channel, make it an admin there."
+  },
+  "connectFlow.whatsapp.token": {
+    "value": "System user token"
+  },
+  "connectFlow.whatsapp.steps": {
+    "value": "In Meta's Business settings, create an admin system user, give it the Meta app WhatsApp is set up with and your WhatsApp Business account with full control, and generate a token that never expires with whatsapp_business_messaging and whatsapp_business_management. Paste it here: agentes.chat finds the number and points the app's webhook to it."
   },
   "connectFlow.x.consent": {
     "value": "Agents you give X post on this account by themselves. Deleting a post asks first, and each agent's page narrows what it may do. An X account works in one workspace at a time."

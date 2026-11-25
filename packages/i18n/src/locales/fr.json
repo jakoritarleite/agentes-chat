@@ -14547,6 +14547,11 @@
         "2": "Créer des modèles de message",
         "ask": "L'envoi de messages demande toujours votre approbation"
       },
+      "whatsapp_own": {
+        "1": "Lire ce que les clients écrivent à votre numéro",
+        "2": "Répondre aux clients jusqu'à 24 heures après leur dernier message",
+        "ask": "Les messages modèles, facturés par Meta, demandent toujours votre approbation"
+      },
       "database": {
         "1": "Voir les tables",
         "2": "Interroger les données pour répondre",
@@ -15884,6 +15889,10 @@
     "telegram": {
       "token": "Jeton du bot",
       "steps": "Dans Telegram, ouvrez @BotFather, envoyez /newbot, choisissez un nom et un identifiant qui finit par « bot », puis collez ici le jeton qu'il vous donne. Pour lire un groupe, ajoutez-y le bot. Pour publier dans un canal, faites-en un admin."
+    },
+    "whatsapp": {
+      "token": "Jeton de l'utilisateur système",
+      "steps": "Dans les paramètres d'entreprise de Meta, créez un utilisateur système administrateur, donnez-lui l'app Meta avec laquelle WhatsApp est configuré et votre compte WhatsApp Business avec contrôle total, puis générez un jeton qui n'expire jamais avec whatsapp_business_messaging et whatsapp_business_management. Collez-le ici : agentes.chat trouve le numéro et dirige le webhook de l'app vers lui."
     },
     "x": {
       "consent": "Les agents qui ont accès à X publient seuls sur ce compte. Supprimer un post demande d'abord, et la page de chaque agent limite ce qu'il peut faire. Un compte X fonctionne dans un seul workspace à la fois."
