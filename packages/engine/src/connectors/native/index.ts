@@ -1,8 +1,10 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import type { PubSub } from "@agenteschat/adapters";
 import { and, type Database, eq, gte, inArray, isNull, schema, sql } from "@agenteschat/db";
 import { type ArtifactDeps, fileBytesOf } from "../../artifacts";
 import { UUID } from "../../authority";
 import { NotFoundError } from "../../errors";
+import { publishListChanged } from "../../events";
 import { connectorBudgetLeft } from "../../limits";
 import { fireRoutineEvent } from "../../routines";
 import { replyThreadOf } from "../../runs";
@@ -289,7 +291,7 @@ export async function answerWhatsAppCheck(
  * phone's WhatsApp Business app, as the connection's settings say.
  */
 export async function handleWhatsAppWebhook(
-  deps: Pick<ConnectorDeps, "db" | "oauthApps">,
+  deps: Pick<ConnectorDeps, "db" | "oauthApps"> & { pubsub?: PubSub },
   connectionId: string,
   signature: string | null,
   raw: string,
@@ -305,6 +307,8 @@ export async function handleWhatsAppWebhook(
     connection.id,
     fromPhone.map((m) => m.conversationId),
   );
+  // The open WhatsApp tabs read their list again: a message came in, a status moved, or the phone's app wrote.
+  await publishListChanged(deps.pubsub, connection.orgId, "whatsapp");
   return { heard: fromClients, fired: await fireWhatsAppRoutines(deps.db, connection, fromClients) };
 }
 

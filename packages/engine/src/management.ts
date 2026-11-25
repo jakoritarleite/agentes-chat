@@ -47,6 +47,7 @@ import {
   workspaceBudgetPercent,
 } from "./usage";
 import { resumeBudgetWaits } from "./usage-pause";
+import { hasWhatsAppNumber } from "./whatsapp-inbox";
 import { isWorkspaceMode, WORKSPACE_MODES, type WorkspaceMode, workspaceModeCacheKey } from "./workspace-mode";
 
 const {
@@ -368,6 +369,8 @@ export async function orgOverview(db: Database, actorId: string, orgId: string, 
     approvalsWaitingForMe: pending?.n ?? 0,
     proposalsWaitingForMe: await proposalsWaitingFor(db, actorId, orgId),
     code: await hasCodeWork(db, actorId, orgId),
+    /** A WhatsApp number is connected through this server's app (ADR 0243): the sidebar offers its tab. */
+    whatsapp: await hasWhatsAppNumber(db, orgId),
   };
 }
 

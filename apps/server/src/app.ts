@@ -84,6 +84,7 @@ import { thumbRoutes } from "./routes/app/thumbs";
 import { vaultRoutes } from "./routes/app/vault";
 import { speechKeyRoutes, voiceRoutes } from "./routes/app/voice";
 import { waitingRoutes } from "./routes/app/waiting";
+import { whatsappRoutes } from "./routes/app/whatsapp";
 import { wikiRoutes } from "./routes/app/wiki";
 import {
   createDesktopReleases,
@@ -246,6 +247,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", wikiRoutes(deps));
     api.route("/app", routineRoutes(deps));
     api.route("/app", calendarRoutes(deps));
+    api.route("/app", whatsappRoutes(deps));
     api.route("/app", skillRoutes(deps));
     api.route("/app", agentImportRoutes(deps));
     api.route("/app", sandboxRoutes(deps));

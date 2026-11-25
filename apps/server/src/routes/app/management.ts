@@ -805,6 +805,10 @@ export function managementRoutes(deps: AppDeps) {
               description:
                 "Whether Code has anything for the viewer (ADR 0215): an agent that programs on a computer, or an open session they take part in. The apps offer Code only then.",
             }),
+            whatsapp: z.boolean().openapi({
+              description:
+                "Whether a WhatsApp number is connected through this server's Meta app (ADR 0243). The apps offer the WhatsApp tab only then.",
+            }),
           }),
         ),
         ...errors,

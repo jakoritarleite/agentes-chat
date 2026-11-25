@@ -129,7 +129,11 @@ export function registerWebhookReceiver(api: OpenAPIHono, deps: AppDeps) {
     }
   });
   // A workspace's WhatsApp number (ADR 0243): Meta's check of the address, then its events signed with the app's secret.
-  const whatsappDeps = () => ({ db: deps.db, oauthApps: connectorOAuthApps(deps.config) });
+  const whatsappDeps = () => ({
+    db: deps.db,
+    oauthApps: connectorOAuthApps(deps.config),
+    pubsub: deps.adapters.pubsub,
+  });
   api.get("/webhooks/whatsapp/:connectionId", async (c) => {
     try {
       const challenge = await answerWhatsAppCheck(whatsappDeps(), c.req.param("connectionId"), c.req.query());
