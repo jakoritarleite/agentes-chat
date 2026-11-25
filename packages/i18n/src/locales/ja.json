@@ -8785,6 +8785,9 @@
       },
       "telegram": {
         "message": "Telegramボットへのメッセージ"
+      },
+      "whatsapp": {
+        "message": "WhatsAppでのクライアントからのメッセージ"
       }
     },
     "when": {

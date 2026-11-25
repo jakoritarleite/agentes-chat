@@ -4572,7 +4572,8 @@ export type RoutineEvent =
   | "github.pr_opened"
   | "issue.created"
   | "deploy.succeeded"
-  | "telegram.message";
+  | "telegram.message"
+  | "whatsapp.message";
 
 /**
  * The rule as the API sends it: monthly/yearly positions are in `byWeekday`

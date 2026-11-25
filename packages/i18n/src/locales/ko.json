@@ -8782,6 +8782,9 @@
       },
       "telegram": {
         "message": "텔레그램 봇에게 온 메시지"
+      },
+      "whatsapp": {
+        "message": "WhatsApp 고객 메시지"
       }
     },
     "when": {

@@ -9613,6 +9613,7 @@ export const ptBR = {
       "issue.created": "Tarefa criada no agentes",
       "deploy.succeeded": "Deploy concluído",
       "telegram.message": "Mensagem para o bot do Telegram",
+      "whatsapp.message": "Mensagem de cliente no WhatsApp",
     },
     when: { event: "Quando: {{event}}" },
     form: {

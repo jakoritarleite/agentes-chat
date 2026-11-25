@@ -9662,6 +9662,7 @@ export const en = {
       "issue.created": "Task created in agentes",
       "deploy.succeeded": "Deploy finished",
       "telegram.message": "Message to the Telegram bot",
+      "whatsapp.message": "Client message on WhatsApp",
     },
     when: { event: "When: {{event}}" },
     form: {

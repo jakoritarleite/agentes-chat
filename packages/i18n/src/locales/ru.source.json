@@ -21998,6 +21998,9 @@
   "routines.event.telegram.message": {
     "value": "Message to the Telegram bot"
   },
+  "routines.event.whatsapp.message": {
+    "value": "Client message on WhatsApp"
+  },
   "routines.when.event": {
     "value": "When: {{event}}"
   },

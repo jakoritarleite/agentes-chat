@@ -9109,6 +9109,9 @@
       },
       "telegram": {
         "message": "Nachricht an den Telegram-Bot"
+      },
+      "whatsapp": {
+        "message": "Kundennachricht auf WhatsApp"
       }
     },
     "when": {

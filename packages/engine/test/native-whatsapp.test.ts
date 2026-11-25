@@ -6,13 +6,16 @@ import {
   type ConnectorDeps,
   createApiKeyConnection,
   createNativeConnectorToolSource,
+  createRoutine,
   handleWhatsAppWebhook,
   openConnectionSecret,
   type ToolContext,
   whatsappVerifyToken,
 } from "../src";
+import { routineLineCap } from "../src/routine-events";
 import { type Fixture, setup } from "./fixtures";
 import { runContext } from "./mail-fixtures";
+import { routineDeps } from "./routine-fixtures";
 
 let f: Fixture;
 afterEach(async () => {
@@ -267,4 +270,30 @@ test("what the business writes on the phone's app is kept and pauses the agent t
   await f.db.update(schema.whatsappSettings).set({ onPersonReply: "keep" });
   await deliver(meta.http, row.id, echo("wamid.phone3"));
   expect((await conversation())?.agentPausedAt).toBeNull();
+});
+
+test("a client's message starts the agent's routine once, in that client's own line; a paused conversation doesn't", async () => {
+  const meta = fakeGraph();
+  await world(meta.http);
+  const row = await connect(meta.http);
+  const routine = await createRoutine(routineDeps(f), f.owner.id, f.org.id, {
+    agentId: f.agent.id,
+    prompt: "Answer clients on WhatsApp.",
+    target: { type: "channel", channelId: f.general.id },
+    trigger: { type: "event", event: "whatsapp.message" },
+  });
+  expect(await routineLineCap(f.db, routine.id)).toBeGreaterThan(1);
+  expect((await deliver(meta.http, row.id, fromClient("wamid.in1", "Oi"))).fired).toBe(1);
+  expect((await deliver(meta.http, row.id, fromClient("wamid.in1", "Oi"))).fired).toBe(0);
+  const [run] = await f.db.select().from(schema.routineRuns).where(eq(schema.routineRuns.routineId, routine.id));
+  expect(run?.event).toMatchObject({ type: "whatsapp.message", line: "whatsapp:5535988887777", to: "5535988887777" });
+
+  await f.db.update(schema.whatsappConversations).set({ agentPausedAt: new Date(), agentPausedUntil: null });
+  expect((await deliver(meta.http, row.id, fromClient("wamid.in2", "Ainda está aí?"))).fired).toBe(0);
+  expect(await f.db.select().from(schema.whatsappMessages)).toHaveLength(2);
+  // A pause for some hours ends by itself.
+  await f.db
+    .update(schema.whatsappConversations)
+    .set({ agentPausedAt: new Date(Date.now() - 3 * 3600_000), agentPausedUntil: new Date(Date.now() - 3600_000) });
+  expect((await deliver(meta.http, row.id, fromClient("wamid.in3", "Oi de novo"))).fired).toBe(1);
 });

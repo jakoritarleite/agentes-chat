@@ -9433,6 +9433,9 @@
       },
       "telegram": {
         "message": "Messaggio al bot di Telegram"
+      },
+      "whatsapp": {
+        "message": "Messaggio di un cliente su WhatsApp"
       }
     },
     "when": {

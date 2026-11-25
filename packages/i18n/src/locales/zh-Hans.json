@@ -8828,6 +8828,9 @@
       },
       "telegram": {
         "message": "发给 Telegram 机器人的消息"
+      },
+      "whatsapp": {
+        "message": "WhatsApp 上的客户消息"
       }
     },
     "when": {

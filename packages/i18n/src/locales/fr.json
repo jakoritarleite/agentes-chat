@@ -9418,6 +9418,9 @@
       },
       "telegram": {
         "message": "Message au bot Telegram"
+      },
+      "whatsapp": {
+        "message": "Message d'un client sur WhatsApp"
       }
     },
     "when": {

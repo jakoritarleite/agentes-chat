@@ -9672,6 +9672,9 @@
       },
       "telegram": {
         "message": "Сообщение боту в Telegram"
+      },
+      "whatsapp": {
+        "message": "Сообщение клиента в WhatsApp"
       }
     },
     "when": {

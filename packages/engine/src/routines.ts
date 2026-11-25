@@ -164,6 +164,11 @@ export const ROUTINE_EVENTS = [
   "webhook.received",
   /** A message to the workspace's Telegram bot: a private chat with it, or one that mentions or answers it (ADR 0170). */
   "telegram.message",
+  /**
+   * A client's message to the workspace's WhatsApp number (ADR 0243), unless a person's answer paused the agent on
+   * that conversation. Each client is a line of its own: clients are answered side by side, each one in order.
+   */
+  "whatsapp.message",
 ] as const;
 export type RoutineEvent = (typeof ROUTINE_EVENTS)[number];
 /**
@@ -2259,7 +2264,12 @@ export async function fireRoutineEvent(
   orgId: string,
   event: RoutineEvent,
   payload: { summary: string; [key: string]: unknown },
-  options: { dedupeKey?: string | null; visibleTo?: (userId: string) => Promise<boolean> } = {},
+  options: {
+    dedupeKey?: string | null;
+    visibleTo?: (userId: string) => Promise<boolean>;
+    /** The line the event waits in (`routineLineCap`): one client's messages in order, apart from others'. */
+    line?: string;
+  } = {},
 ) {
   const rows = await deps.db
     .select()
@@ -2279,6 +2289,7 @@ export async function fireRoutineEvent(
     const { outcome } = await queueEventRun(deps, r, {
       event: { ...payload, type: event },
       dedupeKey: options.dedupeKey ?? null,
+      ...(options.line ? { line: options.line } : {}),
     });
     if (outcome !== "duplicate") fired++;
   }

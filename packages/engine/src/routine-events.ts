@@ -115,17 +115,26 @@ export const enqueueRoutineJob = (tx: Executor, row: { id: string; orgId: string
   });
 
 /**
- * How many runs of a routine may work at once: one, unless it is a webhook routine grouping its calls; then as
- * many as its agent's computer takes at once (`maxTasks`), at most `MAX_LINES`.
+ * How many runs of a routine may work at once: one, unless it is a webhook routine grouping its calls, or one that
+ * answers WhatsApp's clients (a line per client, ADR 0243); then as many as its agent's computer takes at once
+ * (`maxTasks`), at most `MAX_LINES`.
  */
 export async function routineLineCap(db: Executor, routineId: string): Promise<number> {
   const [row] = await db
     .select({ maxTasks: sql<number | null>`(${machines.size}->>'maxTasks')::int` })
-    .from(routineHooks)
-    .innerJoin(routines, eq(routines.id, routineHooks.routineId))
+    .from(routines)
     .innerJoin(agents, eq(agents.id, routines.agentId))
     .leftJoin(machines, eq(machines.id, agents.machineId))
-    .where(and(eq(routineHooks.routineId, routineId), isNotNull(routineHooks.groupBy)));
+    .leftJoin(routineHooks, eq(routineHooks.routineId, routines.id))
+    .where(
+      and(
+        eq(routines.id, routineId),
+        or(
+          isNotNull(routineHooks.groupBy),
+          and(eq(routines.triggerType, "event"), eq(routines.event, "whatsapp.message")),
+        ),
+      ),
+    );
   if (!row) return 1;
   return Math.max(1, Math.min(MAX_LINES, row.maxTasks ?? MAX_LINES));
 }

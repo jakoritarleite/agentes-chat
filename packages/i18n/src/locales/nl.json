@@ -9153,6 +9153,9 @@
       },
       "telegram": {
         "message": "Bericht aan de Telegram-bot"
+      },
+      "whatsapp": {
+        "message": "Bericht van een klant op WhatsApp"
       }
     },
     "when": {

@@ -8827,6 +8827,9 @@
       },
       "telegram": {
         "message": "Pesan ke bot Telegram"
+      },
+      "whatsapp": {
+        "message": "Pesan klien di WhatsApp"
       }
     },
     "when": {

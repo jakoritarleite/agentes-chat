@@ -9369,6 +9369,9 @@
       },
       "telegram": {
         "message": "Mensaje al bot de Telegram"
+      },
+      "whatsapp": {
+        "message": "Mensaje de cliente en WhatsApp"
       }
     },
     "when": {

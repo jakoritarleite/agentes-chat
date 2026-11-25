@@ -1,5 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { and, type Database, eq, gte, isNull, schema, sql } from "@agenteschat/db";
+import { and, type Database, eq, gte, inArray, isNull, schema, sql } from "@agenteschat/db";
 import { type ArtifactDeps, fileBytesOf } from "../../artifacts";
 import { UUID } from "../../authority";
 import { NotFoundError } from "../../errors";
@@ -28,6 +28,7 @@ import {
   pauseForPersonReply,
   type WaPayload,
   type WhatsAppHeard,
+  whatsappAgentAnswers,
   whatsappChallenge,
   whatsappSignatureOk,
 } from "./whatsapp";
@@ -292,7 +293,7 @@ export async function handleWhatsAppWebhook(
   connectionId: string,
   signature: string | null,
   raw: string,
-): Promise<{ heard: WhatsAppHeard[]; connection: ConnectorConnection }> {
+): Promise<{ heard: WhatsAppHeard[]; fired: number }> {
   const app = deps.oauthApps?.whatsapp;
   const connection = app ? await whatsappConnection(deps.db, connectionId) : null;
   if (!app || !connection || !whatsappSignatureOk(app, raw, signature)) {
@@ -304,7 +305,40 @@ export async function handleWhatsAppWebhook(
     connection.id,
     fromPhone.map((m) => m.conversationId),
   );
-  return { heard: fromClients, connection };
+  return { heard: fromClients, fired: await fireWhatsAppRoutines(deps.db, connection, fromClients) };
+}
+
+/**
+ * Clients' new messages fire the routines listening to `whatsapp.message`, each message once, each client in a line of
+ * its own; not on a conversation where a person's answer paused the agent.
+ */
+async function fireWhatsAppRoutines(db: Database, connection: ConnectorConnection, heard: WhatsAppHeard[]) {
+  if (heard.length === 0) return 0;
+  const conversations = await db
+    .select()
+    .from(schema.whatsappConversations)
+    .where(inArray(schema.whatsappConversations.id, [...new Set(heard.map((m) => m.conversationId))]));
+  const byId = new Map(conversations.map((c) => [c.id, c]));
+  const now = new Date();
+  let fired = 0;
+  for (const m of heard) {
+    const conversation = byId.get(m.conversationId);
+    if (!conversation || !whatsappAgentAnswers(conversation, now)) continue;
+    fired += await fireRoutineEvent(
+      { db },
+      connection.orgId,
+      "whatsapp.message",
+      {
+        summary: `${m.name ?? `+${m.waId}`} wrote to ${connection.accountLabel ?? "the number"} on WhatsApp: ${m.text.slice(0, 200)}`,
+        to: m.waId,
+        name: m.name,
+        text: m.text,
+        message_id: m.wamid,
+      },
+      { dedupeKey: `whatsapp:${connection.id}:${m.wamid}`, line: `whatsapp:${m.waId}` },
+    );
+  }
+  return fired;
 }
 
 /** Bots on a server the internet doesn't reach: their updates by `getUpdates`, on the worker loop. */

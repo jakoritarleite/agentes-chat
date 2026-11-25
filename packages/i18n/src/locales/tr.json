@@ -9060,6 +9060,9 @@
       },
       "telegram": {
         "message": "Telegram botuna mesaj"
+      },
+      "whatsapp": {
+        "message": "WhatsApp'ta müşteri mesajı"
       }
     },
     "when": {

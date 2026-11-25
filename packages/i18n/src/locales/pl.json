@@ -9704,6 +9704,9 @@
       },
       "telegram": {
         "message": "Wiadomość do bota w Telegramie"
+      },
+      "whatsapp": {
+        "message": "Wiadomość od klienta na WhatsAppie"
       }
     },
     "when": {

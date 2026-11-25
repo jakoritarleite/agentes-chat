@@ -148,12 +148,13 @@ export function registerWebhookReceiver(api: OpenAPIHono, deps: AppDeps) {
     const raw = await readWebhookText(c.req.raw, 1_000_000);
     if (raw === null) return c.json({ error: "too large" }, 413);
     try {
-      await handleWhatsAppWebhook(
+      const result = await handleWhatsAppWebhook(
         whatsappDeps(),
         c.req.param("connectionId"),
         c.req.header("x-hub-signature-256") ?? null,
         raw,
       );
+      if (result.fired > 0) deps.wakeWorkers?.();
       return c.json({ ok: true }, 200);
     } catch (error) {
       if (error instanceof NotFoundError) return c.json({ error: "not found" }, 404);

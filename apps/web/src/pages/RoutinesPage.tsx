@@ -182,6 +182,7 @@ export const ROUTINE_EVENTS: RoutineEvent[] = [
   "issue.created",
   "deploy.succeeded",
   "telegram.message",
+  "whatsapp.message",
 ];
 
 /** Started by something happening (an event, an email, a webhook call), not by the clock. */
