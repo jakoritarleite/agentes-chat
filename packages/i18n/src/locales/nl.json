@@ -15483,7 +15483,9 @@
     },
     "whatsapp": {
       "token": "Token van de systeemgebruiker",
-      "steps": "Maak in de bedrijfsinstellingen van Meta een systeemgebruiker met beheerrechten, geef die de Meta-app waarmee WhatsApp is ingesteld en je WhatsApp Business-account met volledige controle, en maak een token dat nooit verloopt met whatsapp_business_messaging en whatsapp_business_management. Plak het hier: agentes.chat vindt het nummer en richt de webhook van de app erop."
+      "steps": "Maak in de bedrijfsinstellingen van Meta een systeemgebruiker met beheerrechten, geef die de Meta-app waarmee WhatsApp is ingesteld en je WhatsApp Business-account met volledige controle, en maak een token dat nooit verloopt met whatsapp_business_messaging en whatsapp_business_management. Plak het hier: agentes.chat vindt het nummer en richt de webhook van de app erop.",
+      "account": "ID van het WhatsApp Business-account",
+      "accountHelp": "In WhatsApp Manager toont de accountkiezer rechtsboven elk account met zijn ID. Nodig als Meta zegt dat het token voor al zijn objecten geldt, zoals dat van een systeemgebruiker: dan noemt het geen account."
     },
     "x": {
       "consent": "Agents met toegang tot X posten zelf op dit account. Een post verwijderen vraagt eerst, en de pagina van elke agent beperkt wat hij mag. Een X-account werkt in één workspace tegelijk."

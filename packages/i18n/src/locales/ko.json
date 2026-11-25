@@ -14829,7 +14829,9 @@
     },
     "whatsapp": {
       "token": "시스템 사용자 토큰",
-      "steps": "Meta 비즈니스 설정에서 관리자 시스템 사용자를 만들고, WhatsApp이 설정된 Meta 앱과 WhatsApp Business 계정을 전체 제어 권한으로 부여한 뒤, whatsapp_business_messaging 및 whatsapp_business_management 권한으로 만료되지 않는 토큰을 생성하세요. 여기에 붙여 넣으면 agentes.chat이 번호를 찾아 앱의 웹훅을 그쪽으로 연결합니다."
+      "steps": "Meta 비즈니스 설정에서 관리자 시스템 사용자를 만들고, WhatsApp이 설정된 Meta 앱과 WhatsApp Business 계정을 전체 제어 권한으로 부여한 뒤, whatsapp_business_messaging 및 whatsapp_business_management 권한으로 만료되지 않는 토큰을 생성하세요. 여기에 붙여 넣으면 agentes.chat이 번호를 찾아 앱의 웹훅을 그쪽으로 연결합니다.",
+      "account": "WhatsApp Business 계정 ID",
+      "accountHelp": "WhatsApp 관리자 오른쪽 위의 계정 선택기에 각 계정과 ID가 표시됩니다. 시스템 사용자 토큰처럼 Meta가 토큰이 모든 개체에 적용된다고 할 때 필요합니다. 이때 토큰은 어떤 계정도 가리키지 않습니다."
     },
     "x": {
       "consent": "X 권한을 받은 에이전트는 이 계정에 스스로 게시합니다. 게시물 삭제는 먼저 묻고, 각 에이전트 페이지에서 할 수 있는 일을 좁힐 수 있습니다. X 계정은 한 번에 하나의 워크스페이스에서만 작동합니다."

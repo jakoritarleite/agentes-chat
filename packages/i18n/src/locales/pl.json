@@ -16500,7 +16500,9 @@
     },
     "whatsapp": {
       "token": "Token użytkownika systemowego",
-      "steps": "W ustawieniach firmy w Meta utwórz użytkownika systemowego z uprawnieniami administratora, przypisz mu aplikację Meta, z którą skonfigurowano WhatsApp, oraz swoje konto WhatsApp Business z pełną kontrolą i wygeneruj token, który nigdy nie wygasa, z uprawnieniami whatsapp_business_messaging i whatsapp_business_management. Wklej go tutaj: agentes.chat znajdzie numer i skieruje na niego webhook aplikacji."
+      "steps": "W ustawieniach firmy w Meta utwórz użytkownika systemowego z uprawnieniami administratora, przypisz mu aplikację Meta, z którą skonfigurowano WhatsApp, oraz swoje konto WhatsApp Business z pełną kontrolą i wygeneruj token, który nigdy nie wygasa, z uprawnieniami whatsapp_business_messaging i whatsapp_business_management. Wklej go tutaj: agentes.chat znajdzie numer i skieruje na niego webhook aplikacji.",
+      "account": "ID konta WhatsApp Business",
+      "accountHelp": "W Menedżerze WhatsApp wybór konta w prawym górnym rogu pokazuje każde konto z jego ID. Potrzebne, gdy Meta podaje, że token dotyczy wszystkich jego obiektów, jak token użytkownika systemowego: wtedy nie wskazuje żadnego konta."
     },
     "x": {
       "consent": "Agenci z dostępem do X publikują na tym koncie samodzielnie. Usunięcie posta najpierw pyta, a strona każdego agenta ogranicza, co może robić. Konto X działa naraz tylko w jednym workspace."

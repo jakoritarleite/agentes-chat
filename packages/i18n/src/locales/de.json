@@ -15415,7 +15415,9 @@
     },
     "whatsapp": {
       "token": "Token des Systembenutzers",
-      "steps": "Lege in den Unternehmenseinstellungen von Meta einen Systembenutzer mit Adminrechten an, gib ihm die Meta-App, mit der WhatsApp eingerichtet ist, und dein WhatsApp-Business-Konto mit voller Kontrolle, und erzeuge einen Token, der nie abläuft, mit whatsapp_business_messaging und whatsapp_business_management. Füge ihn hier ein: agentes.chat findet die Nummer und richtet den Webhook der App darauf aus."
+      "steps": "Lege in den Unternehmenseinstellungen von Meta einen Systembenutzer mit Adminrechten an, gib ihm die Meta-App, mit der WhatsApp eingerichtet ist, und dein WhatsApp-Business-Konto mit voller Kontrolle, und erzeuge einen Token, der nie abläuft, mit whatsapp_business_messaging und whatsapp_business_management. Füge ihn hier ein: agentes.chat findet die Nummer und richtet den Webhook der App darauf aus.",
+      "account": "WhatsApp-Business-Konto-ID",
+      "accountHelp": "Im WhatsApp Manager zeigt die Kontoauswahl oben rechts jedes Konto mit seiner ID. Nötig, wenn Meta sagt, dass der Token für alle seine Objekte gilt, wie bei einem Systembenutzer: dann nennt er kein Konto."
     },
     "x": {
       "consent": "Agenten mit Zugriff auf X posten selbstständig auf diesem Konto. Einen Beitrag löschen fragt vorher, und die Seite jedes Agenten schränkt ein, was er darf. Ein X-Konto funktioniert in jeweils einem Workspace."

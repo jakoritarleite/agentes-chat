@@ -14894,7 +14894,9 @@
     },
     "whatsapp": {
       "token": "Token pengguna sistem",
-      "steps": "Di pengaturan bisnis Meta, buat pengguna sistem admin, berikan aplikasi Meta yang digunakan untuk WhatsApp dan akun WhatsApp Business Anda dengan kontrol penuh, lalu buat token yang tidak pernah kedaluwarsa dengan whatsapp_business_messaging dan whatsapp_business_management. Tempel di sini: agentes.chat menemukan nomornya dan mengarahkan webhook aplikasi ke sana."
+      "steps": "Di pengaturan bisnis Meta, buat pengguna sistem admin, berikan aplikasi Meta yang digunakan untuk WhatsApp dan akun WhatsApp Business Anda dengan kontrol penuh, lalu buat token yang tidak pernah kedaluwarsa dengan whatsapp_business_messaging dan whatsapp_business_management. Tempel di sini: agentes.chat menemukan nomornya dan mengarahkan webhook aplikasi ke sana.",
+      "account": "ID akun WhatsApp Business",
+      "accountHelp": "Di WhatsApp Manager, pemilih akun di kanan atas menampilkan setiap akun beserta ID-nya. Diperlukan saat Meta menyebut token berlaku untuk semua objeknya, seperti token pengguna sistem: token itu tidak menyebut akun mana pun."
     },
     "x": {
       "consent": "Agen yang diberi X memposting di akun ini sendiri. Menghapus postingan bertanya dulu, dan halaman tiap agen membatasi apa yang boleh dilakukannya. Satu akun X berfungsi di satu workspace dalam satu waktu."

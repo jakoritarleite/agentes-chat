@@ -415,8 +415,9 @@ export async function createApiKeyConnection(
   const native = key ? await nativeAccount(deps, input.connector, key) : null;
   const account =
     native ?? (key ? await gitAccount(deps, input.connector, serverUrl, key, input.personal === true) : null);
-  // What the service found with the key and keeps beside it (WhatsApp's business account).
-  const secret = key && native?.secret ? { ...native.secret, ...key } : key;
+  // What the service found with the key and keeps with it, over what was typed (WhatsApp's business account, and its
+  // token without the account typed before it).
+  const secret = key && native?.secret ? { ...key, ...native.secret } : key;
   const { connection } = await storeConnection(deps, {
     orgId,
     actorId,

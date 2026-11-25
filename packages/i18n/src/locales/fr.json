@@ -15950,7 +15950,9 @@
     },
     "whatsapp": {
       "token": "Jeton de l'utilisateur système",
-      "steps": "Dans les paramètres d'entreprise de Meta, créez un utilisateur système administrateur, donnez-lui l'app Meta avec laquelle WhatsApp est configuré et votre compte WhatsApp Business avec contrôle total, puis générez un jeton qui n'expire jamais avec whatsapp_business_messaging et whatsapp_business_management. Collez-le ici : agentes.chat trouve le numéro et dirige le webhook de l'app vers lui."
+      "steps": "Dans les paramètres d'entreprise de Meta, créez un utilisateur système administrateur, donnez-lui l'app Meta avec laquelle WhatsApp est configuré et votre compte WhatsApp Business avec contrôle total, puis générez un jeton qui n'expire jamais avec whatsapp_business_messaging et whatsapp_business_management. Collez-le ici : agentes.chat trouve le numéro et dirige le webhook de l'app vers lui.",
+      "account": "ID du compte WhatsApp Business",
+      "accountHelp": "Dans le Gestionnaire WhatsApp, le sélecteur de comptes en haut à droite affiche chaque compte avec son ID. Nécessaire quand Meta indique que le jeton s'applique à tous ses objets, comme celui d'un utilisateur système : il ne désigne alors aucun compte."
     },
     "x": {
       "consent": "Les agents qui ont accès à X publient seuls sur ce compte. Supprimer un post demande d'abord, et la page de chaque agent limite ce qu'il peut faire. Un compte X fonctionne dans un seul workspace à la fois."

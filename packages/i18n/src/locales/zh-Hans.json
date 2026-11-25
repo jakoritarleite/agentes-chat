@@ -14904,7 +14904,9 @@
     },
     "whatsapp": {
       "token": "系统用户令牌",
-      "steps": "在 Meta 的商务设置中创建一个管理员系统用户，为其分配配置了 WhatsApp 的 Meta 应用和你的 WhatsApp Business 账户（完全控制），并生成一个永不过期、带有 whatsapp_business_messaging 和 whatsapp_business_management 权限的令牌。粘贴到这里：agentes.chat 会找到该号码，并将应用的 Webhook 指向它。"
+      "steps": "在 Meta 的商务设置中创建一个管理员系统用户，为其分配配置了 WhatsApp 的 Meta 应用和你的 WhatsApp Business 账户（完全控制），并生成一个永不过期、带有 whatsapp_business_messaging 和 whatsapp_business_management 权限的令牌。粘贴到这里：agentes.chat 会找到该号码，并将应用的 Webhook 指向它。",
+      "account": "WhatsApp Business 账户 ID",
+      "accountHelp": "在 WhatsApp 管理工具中，右上角的账户选择器会显示每个账户及其 ID。当 Meta 表示令牌适用于其所有对象时（例如系统用户的令牌）需要填写：此时令牌不会指明任何账户。"
     },
     "x": {
       "consent": "获得 X 权限的智能体会自行在此账号发帖。删除帖子前会先询问，每个智能体的页面可以限制它能做的事。一个 X 账号同一时间只能在一个工作区使用。"

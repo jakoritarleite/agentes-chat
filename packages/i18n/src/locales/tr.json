@@ -15345,7 +15345,9 @@
     },
     "whatsapp": {
       "token": "Sistem kullanıcısı belirteci",
-      "steps": "Meta'nın işletme ayarlarında yönetici bir sistem kullanıcısı oluşturun, ona WhatsApp'ın kurulu olduğu Meta uygulamasını ve WhatsApp Business hesabınızı tam denetimle verin, ardından whatsapp_business_messaging ve whatsapp_business_management izinleriyle süresi hiç dolmayan bir belirteç oluşturun. Buraya yapıştırın: agentes.chat numarayı bulur ve uygulamanın webhook'unu ona yönlendirir."
+      "steps": "Meta'nın işletme ayarlarında yönetici bir sistem kullanıcısı oluşturun, ona WhatsApp'ın kurulu olduğu Meta uygulamasını ve WhatsApp Business hesabınızı tam denetimle verin, ardından whatsapp_business_messaging ve whatsapp_business_management izinleriyle süresi hiç dolmayan bir belirteç oluşturun. Buraya yapıştırın: agentes.chat numarayı bulur ve uygulamanın webhook'unu ona yönlendirir.",
+      "account": "WhatsApp Business hesap kimliği",
+      "accountHelp": "WhatsApp Yöneticisi'nde sağ üstteki hesap seçici her hesabı kimliğiyle gösterir. Meta, bir sistem kullanıcısının belirtecinde olduğu gibi belirtecin tüm nesneleri için geçerli olduğunu söylediğinde gerekir: o zaman hiçbir hesabı belirtmez."
     },
     "x": {
       "consent": "X verilen ajanlar bu hesapta kendi başına paylaşım yapar. Gönderi silmek önce sorar ve her ajanın sayfası neler yapabileceğini daraltır. Bir X hesabı aynı anda tek bir çalışma alanında çalışır."

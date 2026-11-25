@@ -37849,6 +37849,12 @@
   "connectFlow.whatsapp.steps": {
     "value": "In Meta's Business settings, create an admin system user, give it the Meta app WhatsApp is set up with and your WhatsApp Business account with full control, and generate a token that never expires with whatsapp_business_messaging and whatsapp_business_management. Paste it here: agentes.chat finds the number and points the app's webhook to it."
   },
+  "connectFlow.whatsapp.account": {
+    "value": "WhatsApp Business account ID"
+  },
+  "connectFlow.whatsapp.accountHelp": {
+    "value": "In WhatsApp Manager, the account picker at the top right shows each account with its ID. Needed when Meta says the token applies to all of its objects, as a system user's does: then it names no account."
+  },
   "connectFlow.x.consent": {
     "value": "Agents you give X post on this account by themselves. Deleting a post asks first, and each agent's page narrows what it may do. An X account works in one workspace at a time."
   },

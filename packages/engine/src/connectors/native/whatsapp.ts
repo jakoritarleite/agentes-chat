@@ -553,12 +553,16 @@ const NEEDS_APP =
 export const whatsapp: NativeService = {
   tools,
   /**
-   * The number the token reaches: the business accounts its system user was given (`debug_token`'s granular scopes)
-   * and their numbers. One number is the connection; several are refused by name rather than one picked.
+   * The number the token reaches: the business account typed before it (`{accountId}:{token}`, the form's second
+   * field), else the ones `debug_token`'s granular scopes name, and their numbers. A system user's token whose
+   * permissions apply to all its objects names none, and Meta lists them nowhere the token can read: then the
+   * account's id is asked for. One number is the connection; several are refused by name rather than one picked.
+   * The key is kept without the account (`secret.apiKey`).
    */
   async account(secret, http, app) {
     if (!app) throw new NativeError("connector.refused", NEEDS_APP);
-    const token = tokenOf(secret);
+    const typed = /^(\d{6,}):(.+)$/.exec(tokenOf(secret));
+    const token = typed?.[2] ?? tokenOf(secret);
     const debug = await graph<{
       data?: { is_valid?: boolean; app_id?: string; granular_scopes?: Granular[] };
     }>(http, appToken(app), "debug_token", { query: { input_token: token } });
@@ -570,17 +574,20 @@ export const whatsapp: NativeService = {
         "This token is of another Meta app: make it with a system user of the app this server is set up with (CONNECTOR_WHATSAPP_APP_ID).",
       );
     }
-    const wabaIds = [
-      ...new Set(
-        (data.granular_scopes ?? [])
-          .filter((g) => g.scope === "whatsapp_business_messaging" || g.scope === "whatsapp_business_management")
-          .flatMap((g) => g.target_ids ?? []),
-      ),
-    ];
+    const scopes = (data.granular_scopes ?? []).filter(
+      (g) => g.scope === "whatsapp_business_messaging" || g.scope === "whatsapp_business_management",
+    );
+    if (scopes.length === 0) {
+      throw new NativeError(
+        "connector.refused",
+        "This token has no WhatsApp permission: generate it again with whatsapp_business_messaging and whatsapp_business_management.",
+      );
+    }
+    const wabaIds = typed?.[1] ? [typed[1]] : [...new Set(scopes.flatMap((g) => g.target_ids ?? []))];
     if (wabaIds.length === 0) {
       throw new NativeError(
         "connector.refused",
-        "This token reaches no WhatsApp Business account: give its system user the account (full control) with the whatsapp_business_messaging and whatsapp_business_management permissions.",
+        "Meta doesn't say which WhatsApp Business account this token reaches: type the account's id too (WhatsApp Manager, the account picker at the top).",
       );
     }
     const numbers: (PhoneNumber & { wabaId: string })[] = [];
@@ -602,7 +609,7 @@ export const whatsapp: NativeService = {
     return {
       label: number.verified_name ? `${number.verified_name} (${shown})` : shown,
       id: number.id,
-      secret: { wabaId: number.wabaId },
+      secret: { apiKey: token, wabaId: number.wabaId },
     };
   },
   /**

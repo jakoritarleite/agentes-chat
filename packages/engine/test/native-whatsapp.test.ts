@@ -297,3 +297,38 @@ test("a client's message starts the agent's routine once, in that client's own l
     .set({ agentPausedAt: new Date(Date.now() - 3 * 3600_000), agentPausedUntil: new Date(Date.now() - 3600_000) });
   expect((await deliver(meta.http, row.id, fromClient("wamid.in3", "Oi de novo"))).fired).toBe(1);
 });
+
+test("a system user's token that applies to all objects names no account: its id is typed before the token", async () => {
+  const ACCOUNT = "1653718139160295";
+  const meta = fakeGraph({
+    debug_token: () => ({
+      data: {
+        is_valid: true,
+        app_id: APP.clientId,
+        granular_scopes: [{ scope: "whatsapp_business_management" }, { scope: "whatsapp_business_messaging" }],
+      },
+    }),
+    [`${ACCOUNT}/phone_numbers`]: () => ({ data: [NUMBER] }),
+  });
+  await world(meta.http);
+  await expect(connect(meta.http)).rejects.toThrow("type the account's id too");
+  const row = await createApiKeyConnection(deps(meta.http), f.owner.id, f.org.id, {
+    connector: "whatsapp",
+    apiKey: `${ACCOUNT}:${TOKEN}`,
+  });
+  expect(row).toMatchObject({ accountLabel: "Prosa (+55 35 99999-0000)", accountId: NUMBER.id });
+  // The token is kept and sent alone, never with the account typed before it.
+  expect(await openConnectionSecret([f.keyWrapper], row)).toMatchObject({ apiKey: TOKEN, wabaId: ACCOUNT });
+  expect(meta.calls.find((c) => c.path === `${ACCOUNT}/subscribed_apps`)?.auth).toBe(`Bearer ${TOKEN}`);
+  expect(meta.calls.find((c) => c.path === "debug_token")?.query.get("input_token")).toBe(TOKEN);
+});
+
+test("a token without WhatsApp permissions says so", async () => {
+  const meta = fakeGraph({
+    debug_token: () => ({
+      data: { is_valid: true, app_id: APP.clientId, granular_scopes: [{ scope: "public_profile" }] },
+    }),
+  });
+  await world(meta.http);
+  await expect(connect(meta.http)).rejects.toThrow("This token has no WhatsApp permission");
+});

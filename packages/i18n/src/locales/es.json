@@ -15876,7 +15876,9 @@
     },
     "whatsapp": {
       "token": "Token del usuario del sistema",
-      "steps": "En la configuración del negocio de Meta, crea un usuario del sistema administrador, dale la app de Meta con la que está configurado WhatsApp y tu cuenta de WhatsApp Business con control total, y genera un token que no caduque con whatsapp_business_messaging y whatsapp_business_management. Pégalo aquí: agentes.chat encuentra el número y apunta el webhook de la app hacia él."
+      "steps": "En la configuración del negocio de Meta, crea un usuario del sistema administrador, dale la app de Meta con la que está configurado WhatsApp y tu cuenta de WhatsApp Business con control total, y genera un token que no caduque con whatsapp_business_messaging y whatsapp_business_management. Pégalo aquí: agentes.chat encuentra el número y apunta el webhook de la app hacia él.",
+      "account": "ID de la cuenta de WhatsApp Business",
+      "accountHelp": "En el Administrador de WhatsApp, el selector de cuentas arriba a la derecha muestra cada cuenta con su ID. Hace falta cuando Meta dice que el token vale para todos sus objetos, como el de un usuario del sistema: entonces no indica ninguna cuenta."
     },
     "x": {
       "consent": "Los agentes con acceso a X publican en esta cuenta por su cuenta. Borrar una publicación pregunta antes, y la página de cada agente limita lo que puede hacer. Una cuenta de X funciona en un workspace a la vez."

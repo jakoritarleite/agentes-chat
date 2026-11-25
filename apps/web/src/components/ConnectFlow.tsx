@@ -310,6 +310,8 @@ function ConnectStep({
   const [apiKey, setApiKey] = useState("");
   /** A git host at an address of one's own (a company's GitLab, a git server): asked for with the key. */
   const [address, setAddress] = useState("");
+  // WhatsApp: the business account a system user's token reaches, which Meta doesn't name for it (ADR 0243).
+  const [whatsappAccount, setWhatsappAccount] = useState("");
   const [keyOpen, setKeyOpen] = useState(false);
   const [ownOpen, setOwnOpen] = useState(false);
   const [needsKey, setNeedsKey] = useState<Extract<CustomConnectStart, { status: "needs_key" }> | null>(null);
@@ -458,7 +460,13 @@ function ConnectStep({
       );
     } else if (def) {
       withKey.mutate(
-        { connector: def.id, apiKey: apiKey.trim(), ...(typedAddress ? { serverUrl: typedAddress } : {}), ...mine },
+        {
+          connector: def.id,
+          // The account goes before the token, `{accountId}:{token}`, as Bitbucket's email goes before its.
+          apiKey: whatsapp && whatsappAccount.trim() ? `${whatsappAccount.trim()}:${apiKey.trim()}` : apiKey.trim(),
+          ...(typedAddress ? { serverUrl: typedAddress } : {}),
+          ...mine,
+        },
         {
           onSuccess: (c) =>
             done(fromConnection(c, catalog.data?.connectors ?? []), again ? "reconnected" : "connected"),
@@ -545,6 +553,23 @@ function ConnectStep({
       >
         <Input type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
       </Field>
+      {whatsapp && (
+        <Field
+          label={t("connectFlow.whatsapp.account")}
+          id="cflow-whatsapp-account"
+          hint={{
+            name: t("common.about", { label: t("connectFlow.whatsapp.account") }),
+            text: t("connectFlow.whatsapp.accountHelp"),
+          }}
+        >
+          <Input
+            inputMode="numeric"
+            autoComplete="off"
+            value={whatsappAccount}
+            onChange={(e) => setWhatsappAccount(e.target.value.replace(/\D/g, ""))}
+          />
+        </Field>
+      )}
     </form>
   );
 

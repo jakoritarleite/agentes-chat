@@ -15865,6 +15865,9 @@ export const en = {
       token: "System user token",
       steps:
         "In Meta's Business settings, create an admin system user, give it the Meta app WhatsApp is set up with and your WhatsApp Business account with full control, and generate a token that never expires with whatsapp_business_messaging and whatsapp_business_management. Paste it here: agentes.chat finds the number and points the app's webhook to it.",
+      account: "WhatsApp Business account ID",
+      accountHelp:
+        "In WhatsApp Manager, the account picker at the top right shows each account with its ID. Needed when Meta says the token applies to all of its objects, as a system user's does: then it names no account.",
     },
     x: {
       consent:

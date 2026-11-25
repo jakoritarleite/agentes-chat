@@ -14835,7 +14835,9 @@
     },
     "whatsapp": {
       "token": "システムユーザーのトークン",
-      "steps": "Metaのビジネス設定で管理者のシステムユーザーを作成し、WhatsAppを設定したMetaアプリとWhatsApp Businessアカウントをフルコントロールで割り当て、whatsapp_business_messaging と whatsapp_business_management を持つ無期限のトークンを生成してください。ここに貼り付けると、agentes.chatが番号を見つけ、アプリのWebhookをそこに向けます。"
+      "steps": "Metaのビジネス設定で管理者のシステムユーザーを作成し、WhatsAppを設定したMetaアプリとWhatsApp Businessアカウントをフルコントロールで割り当て、whatsapp_business_messaging と whatsapp_business_management を持つ無期限のトークンを生成してください。ここに貼り付けると、agentes.chatが番号を見つけ、アプリのWebhookをそこに向けます。",
+      "account": "WhatsApp BusinessアカウントID",
+      "accountHelp": "WhatsAppマネージャの右上のアカウント選択に、各アカウントとそのIDが表示されます。システムユーザーのトークンのように、Metaがトークンはすべてのオブジェクトに適用されると示す場合に必要です。その場合、トークンはアカウントを示しません。"
     },
     "x": {
       "consent": "Xを使えるエージェントはこのアカウントに自分でポストします。ポストの削除は事前に確認し、各エージェントのページでできることを絞り込めます。Xアカウントは一度に1つのワークスペースでのみ使えます。"
