@@ -132,14 +132,12 @@
   color: var(--ink);
 }
 
+/* Sits on its words' first line through `.ac-iconline` on the stat. */
 .wa__dot {
-  display: inline-block;
   width: 7px;
   height: 7px;
-  margin-inline-end: 6px;
   border-radius: 50%;
   background: var(--muted);
-  vertical-align: 1px;
 }
 
 .wa__stat[data-tone="ok"] .wa__dot {
@@ -267,9 +265,11 @@
   text-align: end;
 }
 
+/* A catalog id can be longer than a phone's cart column: it breaks at its syllables rather than overflow. */
 .wa__cart-name {
   min-width: 0;
   overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .wa__cart-name[data-unnamed] {

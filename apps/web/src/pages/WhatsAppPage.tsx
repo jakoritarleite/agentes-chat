@@ -131,7 +131,7 @@ export function WhatsAppPage() {
 
       <section className="wa__main">
         <header className="wa__stats">
-          <span className="wa__stat" data-tone={connected ? "ok" : "warn"}>
+          <span className="wa__stat ac-iconline" data-tone={connected ? "ok" : "warn"}>
             <span className="wa__dot" aria-hidden="true" />
             {connected ? t("whatsapp.stats.connected") : t("whatsapp.stats.reconnect")}
           </span>

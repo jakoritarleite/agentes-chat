@@ -839,6 +839,42 @@ beforeAll(async () => {
     durationMs: 1000,
     peaks: [1, 2],
   });
+  // A WhatsApp client's picture counts toward the workspace's storage, which the operator reads (ADR 0243 §12).
+  const [whatsapp] = await db
+    .insert(schema.connectorConnections)
+    .values({
+      ...sealed,
+      orgId,
+      connector: "whatsapp",
+      label: "Orders number",
+      serverUrl: "https://graph.facebook.com/",
+      authType: "api_key",
+    })
+    .returning({ id: schema.connectorConnections.id });
+  const [client] = await db
+    .insert(schema.whatsappConversations)
+    .values({ orgId, connectionId: whatsapp?.id ?? "", waId: "canary-wa-id", name: "canary client name" })
+    .returning({ id: schema.whatsappConversations.id });
+  await db.insert(schema.whatsappMessages).values({
+    orgId,
+    connectionId: whatsapp?.id ?? "",
+    conversationId: client?.id ?? "",
+    wamid: "canary-wamid",
+    author: "client",
+    kind: "image",
+    text: "[photo] canary caption",
+    status: "received",
+    error: "canary whatsapp error",
+    media: {
+      state: "stored",
+      storageConfigId: null,
+      blobKey: "canary-whatsapp-blob",
+      contentType: "image/jpeg",
+      bytes: 10,
+      width: 1,
+      height: 1,
+    },
+  });
   await db.insert(schema.browserHandoffs).values({
     orgId,
     agentId,
