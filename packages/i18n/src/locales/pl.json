@@ -8858,11 +8858,11 @@
     },
     "whatsapp_catalog_read": {
       "label": "Czytanie katalogu",
-      "description": "Wyświetlanie produktów katalogu Meta numeru: nazwy, ceny, dostępność i zdjęcia."
+      "description": "Wyświetlanie produktów katalogu Meta numeru, z nazwami, cenami, dostępnością i zdjęciami, oraz jego kolekcji."
     },
     "whatsapp_catalog_write": {
       "label": "Zmiana katalogu",
-      "description": "Dodawanie, zmienianie i usuwanie produktów katalogu, które klienci widzą od razu. Każda zmiana wymaga zgody."
+      "description": "Dodawanie, zmienianie i usuwanie produktów i kolekcji katalogu, które klienci widzą od razu. Każda zmiana wymaga zgody."
     },
     "x_posts_read": {
       "label": "Czytanie postów",
@@ -16252,7 +16252,10 @@
       "send_template": "Wyślij szablon",
       "catalog_list": "Wyświetl produkty katalogu",
       "catalog_save": "Zapisz produkty w katalogu",
-      "catalog_remove": "Usuń produkty z katalogu"
+      "catalog_remove": "Usuń produkty z katalogu",
+      "catalog_collections": "Wyświetl kolekcje katalogu",
+      "catalog_collection_save": "Zapisz kolekcję katalogu",
+      "catalog_collection_remove": "Usuń kolekcję katalogu"
     }
   },
   "toolReview": {

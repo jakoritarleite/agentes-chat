@@ -8858,12 +8858,13 @@ export const en = {
     },
     whatsapp_catalog_read: {
       label: "Read the catalog",
-      description: "List the products of the number's Meta catalog: names, prices, availability and pictures.",
+      description:
+        "List the products of the number's Meta catalog, with names, prices, availability and pictures, and its collections.",
     },
     whatsapp_catalog_write: {
       label: "Change the catalog",
       description:
-        "Add, change and remove the catalog's products, which clients see at once: every change asks for approval.",
+        "Add, change and remove the catalog's products and collections, which clients see at once: every change asks for approval.",
     },
     x_posts_read: {
       label: "Read posts",
@@ -15646,6 +15647,9 @@ export const en = {
       catalog_list: "List catalog products",
       catalog_save: "Save catalog products",
       catalog_remove: "Remove catalog products",
+      catalog_collections: "List catalog collections",
+      catalog_collection_save: "Save a catalog collection",
+      catalog_collection_remove: "Remove a catalog collection",
     },
   },
   toolReview: {

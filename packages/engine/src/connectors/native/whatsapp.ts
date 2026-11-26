@@ -25,8 +25,21 @@ import {
   type BatchStatus,
   batchOutcome,
   CATALOG_BATCH_MAX,
+  type CatalogMemory,
+  COLLECTION_FIELDS,
+  COLLECTION_MAX,
+  type Collection,
+  type CollectionInput,
+  collectionFilter,
+  collectionIdProblem,
+  collectionOf,
+  collectionProblem,
+  collectionSavedText,
+  describeCollectionRemove,
+  describeCollectionSave,
   describeRemove,
   describeSave,
+  type MetaSet,
   outcomeText,
   type ProductInput,
   productIdInput,
@@ -77,7 +90,7 @@ async function graph<T>(
   http: typeof fetch,
   token: string,
   path: string,
-  init: { method?: "GET" | "POST"; body?: unknown; query?: Record<string, string> } = {},
+  init: { method?: "GET" | "POST" | "DELETE"; body?: unknown; query?: Record<string, string> } = {},
   writes = false,
 ): Promise<T> {
   const url = new URL(`${API}/${path.replace(/^\//, "")}`);
@@ -680,6 +693,7 @@ async function sellingCatalog(call: NativeCall) {
       "This number's Meta catalog isn't known yet: someone who manages connectors types its id in the WhatsApp tab's settings (Commerce Manager shows it), or it is learned from the first cart a client sends.",
     );
   }
+  rememberCollections(call.connection.id, settings.catalogId, []);
   return { catalogId: settings.catalogId, productLink: settings.productLink };
 }
 
@@ -698,16 +712,37 @@ async function catalogGraph<T>(call: NativeCall, path: string, init: Parameters<
   }
 }
 
-/** Which of these content ids the catalog already has. */
+/** Which of these content ids the catalog already has, with their names (remembered for the next cart and card). */
 async function existingProducts(call: NativeCall, catalogId: string, ids: string[]) {
-  const page = await catalogGraph<{ data?: { retailer_id?: string }[] }>(call, `${catalogId}/products`, {
+  const page = await catalogGraph<{ data?: { retailer_id?: string; name?: string }[] }>(call, `${catalogId}/products`, {
     query: {
-      fields: "retailer_id",
+      fields: "retailer_id,name",
       filter: JSON.stringify({ retailer_id: { is_any: ids } }),
       limit: String(ids.length),
     },
   });
-  return new Set((page.data ?? []).flatMap((p) => (p.retailer_id ? [p.retailer_id] : [])));
+  const found = new Map(
+    (page.data ?? []).flatMap((p): [string, string | undefined][] => (p.retailer_id ? [[p.retailer_id, p.name]] : [])),
+  );
+  rememberCatalogNames(
+    catalogId,
+    [...found].flatMap(([id, name]): [string, string][] => (name ? [[id, name]] : [])),
+  );
+  return found;
+}
+
+/** A collection of this catalog by its id; one of another catalog is refused, since Meta would change it all the same. */
+async function collectionAt(call: NativeCall, catalogId: string, id: string): Promise<Collection> {
+  const set = await catalogGraph<MetaSet & { product_catalog?: { id?: string } }>(call, encodeURIComponent(id), {
+    query: { fields: `${COLLECTION_FIELDS},product_catalog` },
+  });
+  if (set.product_catalog?.id !== catalogId) {
+    throw new NativeError(
+      "connector.refused",
+      `The collection ${id} isn't in this number's catalog: read its collections with catalog_collections and use one of their ids. Nothing was changed.`,
+    );
+  }
+  return collectionOf(set);
 }
 
 /** Sends a batch, then follows it a little while (Meta processes it after answering): what became of each product. */
@@ -743,6 +778,21 @@ const idsOf = (input: Record<string, unknown>) => [
 /** A new product's brand when the agent gives none: the business's name on WhatsApp, without its number. */
 const brandOf = (connection: NativeConnection) =>
   (connection.accountLabel ?? connection.label).replace(/\s*\([^()]*\)$/, "");
+
+const collectionIdInput = {
+  type: "string",
+  pattern: "^[0-9]{1,30}$",
+  description: "The collection's id, from catalog_collections.",
+} as const;
+
+const collectionInputOf = (input: Record<string, unknown>): CollectionInput => ({
+  ...(typeof input.id === "string" && input.id.trim() ? { id: input.id.trim() } : {}),
+  ...(typeof input.name === "string" ? { name: input.name.trim() } : {}),
+  ...(Array.isArray(input.products) ? { products: [...new Set(input.products.map((id) => str(id).trim()))] } : {}),
+});
+
+const SHOWN_UNCONFIRMED =
+  "Whether WhatsApp shows a collection made this way on a number shared with the WhatsApp Business app isn't confirmed: after the first one, ask the person to open the business's catalog on a phone and tell you whether it shows.";
 
 interface MetaProduct {
   retailer_id?: string;
@@ -958,7 +1008,7 @@ const tools: Record<string, NativeTool> = {
         if (picture) pictures.set(p.id, picture);
       }
       const requests = saveRequests(products, {
-        existing,
+        existing: new Set(existing.keys()),
         pictures,
         link: productLink,
         brand: brandOf(call.connection),
@@ -991,6 +1041,106 @@ const tools: Record<string, NativeTool> = {
         outcome.done.map((id): [string, null] => [id, null]),
       );
       return { content: outcomeText(outcome, "Removed from", new Map()), data: { catalogId, ...outcome } };
+    },
+  },
+  catalog_collections: {
+    description: `The collections of the number's Meta catalog (Meta's product sets), the sections such as Burgers or Drinks that group its products: each one's id (what catalog_collection_save and catalog_collection_remove take), name, how many products it has, and their content ids when its rule lists them (else Meta's rule as it is). \`after\` reads the next page.`,
+    input: {
+      properties: { after: { type: "string", maxLength: 500, description: "The previous page's `next`." } },
+    },
+    async run(input, call) {
+      const { catalogId } = await sellingCatalog(call);
+      const after = str(input.after);
+      const page = await catalogGraph<{ data?: MetaSet[]; paging?: { cursors?: { after?: string }; next?: string } }>(
+        call,
+        `${catalogId}/product_sets`,
+        { query: { fields: COLLECTION_FIELDS, limit: "100", ...(after ? { after } : {}) } },
+      );
+      const sets = (page.data ?? []).filter((s) => s.id).map(collectionOf);
+      rememberCollections(call.connection.id, catalogId, sets);
+      if (sets.length === 0) {
+        return {
+          content: after
+            ? "No more collections."
+            : "The catalog has no collections yet: make one with catalog_collection_save.",
+        };
+      }
+      return json({
+        collections: sets.map((s) => ({
+          id: s.id,
+          name: s.name,
+          product_count: s.count,
+          content_ids: s.products,
+          ...(s.products ? {} : { filter: s.filter }),
+        })),
+        next: page.paging?.next ? (page.paging.cursors?.after ?? null) : null,
+      });
+    },
+  },
+  catalog_collection_save: {
+    description: `Make a collection in the number's Meta catalog, a section such as Burgers, Drinks or Desserts that clients browse the menu by; or change one by its id: its name, its products, or both. Products by content id (catalog_list), up to ${COLLECTION_MAX}: the list given is the collection's whole list from then on, and an id the catalog doesn't have is refused. Clients see it at once, so a person approves it first. ${SHOWN_UNCONFIRMED}`,
+    input: {
+      properties: {
+        id: { ...collectionIdInput, description: "The collection to change. None: a new collection." },
+        name: { type: "string", minLength: 1, maxLength: 100, description: "Its name, as clients read it." },
+        // Never empty: Meta reads an empty rule as the whole catalog.
+        products: { type: "array", minItems: 1, maxItems: COLLECTION_MAX, items: productIdInput },
+      },
+    },
+    describe: (input, connection) => describeCollectionSave(collectionInputOf(input), catalogMemory(connection.id)),
+    async run(input, call) {
+      const given = collectionInputOf(input);
+      const problem = collectionProblem(given);
+      if (problem) throw new NativeError("connector.refused", `${problem} Nothing was changed.`);
+      const { catalogId } = await sellingCatalog(call);
+      const before = given.id ? await collectionAt(call, catalogId, given.id) : null;
+      const found = given.products ? await existingProducts(call, catalogId, given.products) : new Map();
+      const missing = (given.products ?? []).filter((id) => !found.has(id));
+      if (missing.length > 0) {
+        throw new NativeError(
+          "connector.refused",
+          `The catalog has no product with the content id ${missing.join(", ")}: read the products with catalog_list and use their ids, or add the products with catalog_save first. Nothing was changed.`,
+        );
+      }
+      const answer = await catalogGraph<{ id?: string }>(
+        call,
+        before ? encodeURIComponent(before.id) : `${catalogId}/product_sets`,
+        {
+          method: "POST",
+          body: {
+            ...(given.name !== undefined ? { name: given.name } : {}),
+            ...(given.products ? { filter: collectionFilter(given.products) } : {}),
+          },
+        },
+      );
+      const saved: Collection = {
+        id: before?.id ?? answer.id ?? "",
+        name: given.name ?? before?.name ?? "",
+        count: given.products?.length ?? before?.count ?? null,
+        products: given.products ?? before?.products ?? null,
+        filter: given.products ? null : (before?.filter ?? null),
+      };
+      rememberCollections(call.connection.id, catalogId, saved.id ? [saved] : []);
+      const content = collectionSavedText(saved, before, given, catalogMemory(call.connection.id).name);
+      return { content, data: { catalogId, collectionId: saved.id } };
+    },
+  },
+  catalog_collection_remove: {
+    description: `Remove a collection of the number's Meta catalog by its id (catalog_collections). Only the grouping goes: its products stay in the catalog and clients can still order them. Clients stop seeing the section at once, so a person approves it first.`,
+    input: { properties: { id: collectionIdInput }, required: ["id"] },
+    describe: (input, connection) => describeCollectionRemove(str(input.id).trim(), catalogMemory(connection.id)),
+    async run(input, call) {
+      const id = str(input.id).trim();
+      const problem = collectionIdProblem(id);
+      if (problem) throw new NativeError("connector.refused", `${problem} Nothing was changed.`);
+      const { catalogId } = await sellingCatalog(call);
+      const set = await collectionAt(call, catalogId, id);
+      await catalogGraph(call, encodeURIComponent(set.id), { method: "DELETE" });
+      rememberCollections(call.connection.id, catalogId, [], [set.id]);
+      return {
+        content: `Removed the collection "${set.name}" (${set.id}). Its products stay in the catalog.`,
+        data: { catalogId, collectionId: set.id },
+      };
     },
   },
 };
@@ -1075,6 +1225,37 @@ function rememberCatalogNames(catalogId: string, names: [string, string | null][
     if (name === null) cached.names.delete(id);
     else cached.names.set(id, name);
   }
+}
+
+/**
+ * Per connection, the catalog its tools last used and the collections they last read or wrote, for an hour: an
+ * approval card is drawn before the call and without a read (`NativeTool.describe`), so it names what changes from
+ * these and §10's names. Not known: the card says ids.
+ */
+const collectionMemory = new Map<string, { catalogId: string; sets: Map<string, Collection>; until: number }>();
+
+function rememberCollections(
+  connectionId: string,
+  catalogId: string,
+  sets: Collection[],
+  gone: string[] = [],
+  now = Date.now(),
+) {
+  let memory = collectionMemory.get(connectionId);
+  if (!memory || memory.until < now || memory.catalogId !== catalogId) {
+    memory = { catalogId, sets: new Map(), until: now + CATALOG_KEEP_MS };
+    collectionMemory.set(connectionId, memory);
+  }
+  for (const set of sets) memory.sets.set(set.id, set);
+  for (const id of gone) memory.sets.delete(id);
+}
+
+function catalogMemory(connectionId: string, now = Date.now()): CatalogMemory {
+  const memory = collectionMemory.get(connectionId);
+  const fresh = memory && memory.until >= now ? memory : null;
+  const cached = fresh ? catalogCache.get(fresh.catalogId) : undefined;
+  const names = cached && cached.until >= now ? cached.names : null;
+  return { name: (id) => names?.get(id), collection: (id) => fresh?.sets.get(id) };
 }
 
 // ── Connecting ───────────────────────────────────────────────────────────────

@@ -597,11 +597,11 @@ export const CONNECTOR_CATALOG: Record<string, ConnectorDefinition> = {
       ),
       "catalog.read": s(
         "Read the catalog",
-        "List the products of the number's Meta catalog: names, prices, availability and pictures.",
+        "List the products of the number's Meta catalog, with names, prices, availability and pictures, and its collections.",
       ),
       "catalog.write": s(
         "Change the catalog",
-        "Add, change and remove the catalog's products, which clients see at once: every change asks for approval.",
+        "Add, change and remove the catalog's products and collections, which clients see at once: every change asks for approval.",
       ),
     },
     tools: {
@@ -615,7 +615,7 @@ export const CONNECTOR_CATALOG: Record<string, ConnectorDefinition> = {
         title: "Send the WhatsApp template {template} to {to}",
       },
       catalog_list: { scope: "catalog.read", ours: true },
-      // Their approval cards list each product and what changes (`NativeTool.describe`), over these titles.
+      // Their approval cards list each product or collection and what changes (`NativeTool.describe`), over these titles.
       catalog_save: {
         scope: "catalog.write",
         ours: true,
@@ -627,6 +627,19 @@ export const CONNECTOR_CATALOG: Record<string, ConnectorDefinition> = {
         ours: true,
         sensitive: true,
         title: "Remove products from the WhatsApp catalog",
+      },
+      catalog_collections: { scope: "catalog.read", ours: true },
+      catalog_collection_save: {
+        scope: "catalog.write",
+        ours: true,
+        sensitive: true,
+        title: "Save a collection in the WhatsApp catalog",
+      },
+      catalog_collection_remove: {
+        scope: "catalog.write",
+        ours: true,
+        sensitive: true,
+        title: "Remove a collection from the WhatsApp catalog",
       },
     },
   },

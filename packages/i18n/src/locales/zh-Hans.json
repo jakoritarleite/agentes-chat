@@ -8026,11 +8026,11 @@
     },
     "whatsapp_catalog_read": {
       "label": "读取目录",
-      "description": "列出该号码 Meta 目录中的商品，包括名称、价格、库存状态和图片。"
+      "description": "列出该号码 Meta 目录中的商品，包括名称、价格、库存状态和图片，以及目录的商品系列。"
     },
     "whatsapp_catalog_write": {
       "label": "更改目录",
-      "description": "添加、更改和移除目录中的商品，客户会立即看到，因此每次更改都需要批准。"
+      "description": "添加、更改和移除目录中的商品和商品系列，客户会立即看到，因此每次更改都需要批准。"
     },
     "x_posts_read": {
       "label": "读取帖子",
@@ -14716,7 +14716,10 @@
       "send_template": "发送模板",
       "catalog_list": "列出目录商品",
       "catalog_save": "保存目录商品",
-      "catalog_remove": "移除目录商品"
+      "catalog_remove": "移除目录商品",
+      "catalog_collections": "列出目录商品系列",
+      "catalog_collection_save": "保存目录商品系列",
+      "catalog_collection_remove": "移除目录商品系列"
     }
   },
   "toolReview": {

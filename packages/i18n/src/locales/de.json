@@ -8296,11 +8296,11 @@
     },
     "whatsapp_catalog_read": {
       "label": "Katalog lesen",
-      "description": "Die Produkte des Meta-Katalogs der Nummer auflisten: Namen, Preise, Verfügbarkeit und Bilder."
+      "description": "Die Produkte des Meta-Katalogs der Nummer mit Namen, Preisen, Verfügbarkeit und Bildern auflisten, und seine Kollektionen."
     },
     "whatsapp_catalog_write": {
       "label": "Katalog ändern",
-      "description": "Produkte des Katalogs hinzufügen, ändern und entfernen, die Kunden sofort sehen. Jede Änderung fragt nach Freigabe."
+      "description": "Produkte und Kollektionen des Katalogs hinzufügen, ändern und entfernen, die Kunden sofort sehen. Jede Änderung fragt nach Freigabe."
     },
     "x_posts_read": {
       "label": "Beiträge lesen",
@@ -15207,7 +15207,10 @@
       "send_template": "Vorlage senden",
       "catalog_list": "Katalogprodukte auflisten",
       "catalog_save": "Katalogprodukte speichern",
-      "catalog_remove": "Katalogprodukte entfernen"
+      "catalog_remove": "Katalogprodukte entfernen",
+      "catalog_collections": "Katalogkollektionen auflisten",
+      "catalog_collection_save": "Katalogkollektion speichern",
+      "catalog_collection_remove": "Katalogkollektion entfernen"
     }
   },
   "toolReview": {

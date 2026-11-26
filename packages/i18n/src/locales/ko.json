@@ -7986,11 +7986,11 @@
     },
     "whatsapp_catalog_read": {
       "label": "카탈로그 읽기",
-      "description": "번호의 Meta 카탈로그 상품을 이름, 가격, 재고 상태, 사진과 함께 봐요."
+      "description": "번호의 Meta 카탈로그 상품을 이름, 가격, 재고 상태, 사진과 함께 보고, 컬렉션도 봐요."
     },
     "whatsapp_catalog_write": {
       "label": "카탈로그 변경",
-      "description": "카탈로그 상품을 추가, 변경, 삭제해요. 고객에게 바로 보이므로 변경할 때마다 승인을 요청해요."
+      "description": "카탈로그 상품과 컬렉션을 추가, 변경, 삭제해요. 고객에게 바로 보이므로 변경할 때마다 승인을 요청해요."
     },
     "x_posts_read": {
       "label": "게시물 읽기",
@@ -14641,7 +14641,10 @@
       "send_template": "템플릿 보내기",
       "catalog_list": "카탈로그 상품 목록 보기",
       "catalog_save": "카탈로그 상품 저장",
-      "catalog_remove": "카탈로그 상품 삭제"
+      "catalog_remove": "카탈로그 상품 삭제",
+      "catalog_collections": "카탈로그 컬렉션 목록 보기",
+      "catalog_collection_save": "카탈로그 컬렉션 저장",
+      "catalog_collection_remove": "카탈로그 컬렉션 삭제"
     }
   },
   "toolReview": {

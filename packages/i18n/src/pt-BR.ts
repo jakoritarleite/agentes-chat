@@ -8808,12 +8808,13 @@ export const ptBR = {
     },
     whatsapp_catalog_read: {
       label: "Ler o catálogo",
-      description: "Listar os produtos do catálogo da Meta do número: nomes, preços, disponibilidade e fotos.",
+      description:
+        "Listar os produtos do catálogo da Meta do número, com nomes, preços, disponibilidade e fotos, e as coleções dele.",
     },
     whatsapp_catalog_write: {
       label: "Alterar o catálogo",
       description:
-        "Adicionar, alterar e remover os produtos do catálogo, que os clientes veem na hora: toda alteração pede aprovação.",
+        "Adicionar, alterar e remover os produtos e as coleções do catálogo, que os clientes veem na hora: toda alteração pede aprovação.",
     },
     x_posts_read: {
       label: "Ler posts",
@@ -15630,6 +15631,9 @@ export const ptBR = {
       catalog_list: "Listar produtos do catálogo",
       catalog_save: "Salvar produtos no catálogo",
       catalog_remove: "Remover produtos do catálogo",
+      catalog_collections: "Listar coleções do catálogo",
+      catalog_collection_save: "Salvar uma coleção do catálogo",
+      catalog_collection_remove: "Remover uma coleção do catálogo",
     },
   },
   toolReview: {

@@ -8022,11 +8022,11 @@
     },
     "whatsapp_catalog_read": {
       "label": "Baca katalog",
-      "description": "Menampilkan produk katalog Meta nomor ini: nama, harga, ketersediaan, dan gambar."
+      "description": "Menampilkan produk katalog Meta nomor ini, dengan nama, harga, ketersediaan, dan gambar, serta koleksinya."
     },
     "whatsapp_catalog_write": {
       "label": "Ubah katalog",
-      "description": "Menambah, mengubah, dan menghapus produk katalog, yang langsung dilihat klien. Setiap perubahan meminta persetujuan."
+      "description": "Menambah, mengubah, dan menghapus produk dan koleksi katalog, yang langsung dilihat klien. Setiap perubahan meminta persetujuan."
     },
     "x_posts_read": {
       "label": "Baca postingan",
@@ -14706,7 +14706,10 @@
       "send_template": "Kirim templat",
       "catalog_list": "Daftar produk katalog",
       "catalog_save": "Simpan produk katalog",
-      "catalog_remove": "Hapus produk katalog"
+      "catalog_remove": "Hapus produk katalog",
+      "catalog_collections": "Daftar koleksi katalog",
+      "catalog_collection_save": "Simpan koleksi katalog",
+      "catalog_collection_remove": "Hapus koleksi katalog"
     }
   },
   "toolReview": {

@@ -420,3 +420,186 @@ test("a picture file that isn't a JPEG, PNG, WebP or GIF, or a server without an
   expect(local.output.content).toContain("this server has no https address");
   expect(meta.calls.some((c) => c.path === `${CATALOG}/items_batch`)).toBe(false);
 });
+
+// ── Collections (Meta's product sets) ────────────────────────────────────────
+
+const MENU = [
+  { retailer_id: "x-bacon", name: "X-Bacon" },
+  { retailer_id: "x-salada", name: "X-Salada" },
+  { retailer_id: "x-tudo", name: "X-Tudo" },
+  { retailer_id: "coca", name: "Coca-Cola lata" },
+  { retailer_id: "guarana", name: "Guaraná lata" },
+];
+
+/** `GET /{catalog}/products`, its retailer_id rule kept as Meta keeps it. */
+const menu = (call: Call) => {
+  const rule = call.query.get("filter");
+  const ids: string[] | undefined = rule ? JSON.parse(rule).retailer_id?.is_any : undefined;
+  return { data: ids ? MENU.filter((p) => ids.includes(p.retailer_id)) : MENU };
+};
+
+/** What the tools wrote: the connect calls left out. */
+const CONNECTING = new Set(["waba_1/subscribed_apps", `${APP.clientId}/subscriptions`]);
+const writes = (calls: Call[]) => calls.filter((c) => c.method !== "GET" && !CONNECTING.has(c.path));
+
+test("catalog_collections lists each collection with its content ids, or its rule as it is, and needs no approval", async () => {
+  const CATALOG = "1111100000000011";
+  const meta = fakeGraph({
+    [`${CATALOG}/product_sets`]: () => ({
+      data: [
+        {
+          id: "1200000000000001",
+          name: "Hambúrgueres",
+          filter: '{"retailer_id":{"is_any":["x-bacon","x-salada"]}}',
+          product_count: 2,
+        },
+        { id: "1200000000000002", name: "Até R$ 20", filter: '{"price":{"lt":2000}}', product_count: 7 },
+      ],
+      paging: { cursors: { after: "sets-2" } },
+    }),
+  });
+  const { ctx, connection } = await world(meta.http);
+  await setCatalog(connection.id, CATALOG);
+  const out = await result(ctx, "whatsapp_catalog_collections", {});
+  expect(JSON.parse(out.content)).toEqual({
+    collections: [
+      { id: "1200000000000001", name: "Hambúrgueres", product_count: 2, content_ids: ["x-bacon", "x-salada"] },
+      {
+        id: "1200000000000002",
+        name: "Até R$ 20",
+        product_count: 7,
+        content_ids: null,
+        filter: '{"price":{"lt":2000}}',
+      },
+    ],
+    next: null,
+  });
+  expect(meta.calls.find((c) => c.path === `${CATALOG}/product_sets`)?.query.get("fields")).toBe(
+    "id,name,filter,product_count",
+  );
+});
+
+test("catalog_collection_save asks first with the products' names on its card; approved, it makes the product set Meta documents", async () => {
+  const CATALOG = "1111100000000012";
+  const meta = fakeGraph({
+    [`${CATALOG}/products`]: menu,
+    [`${CATALOG}/product_sets`]: () => ({ id: "1200000000000003" }),
+  });
+  const { ctx, connection } = await world(meta.http);
+  await setCatalog(connection.id, CATALOG);
+  await result(ctx, "whatsapp_catalog_list", {});
+  const { card, output } = await approved(ctx, "whatsapp_catalog_collection_save", {
+    name: "Bebidas",
+    products: ["coca", "guarana"],
+  });
+  expect(card.title).toBe('Create the collection "Bebidas" in the WhatsApp catalog');
+  expect(card.detail).toBe("Coca-Cola lata [coca]\nGuaraná lata [guarana]");
+  const made = writes(meta.calls);
+  expect(made).toHaveLength(1);
+  expect(made[0]).toMatchObject({ method: "POST", path: `${CATALOG}/product_sets` });
+  expect(made[0]?.body).toEqual({ name: "Bebidas", filter: '{"retailer_id":{"is_any":["coca","guarana"]}}' });
+  expect(output.content).toBe(
+    'Made the collection "Bebidas" (1200000000000003) with Coca-Cola lata [coca], Guaraná lata [guarana].',
+  );
+});
+
+test("changing a collection shows its rename and the products added and removed on the card, and posts to the set", async () => {
+  const CATALOG = "1111100000000013";
+  const SET = "1200000000000004";
+  const burgers = {
+    id: SET,
+    name: "Hambúrgueres",
+    filter: '{"retailer_id":{"is_any":["x-bacon","x-salada"]}}',
+    product_count: 2,
+  };
+  const meta = fakeGraph({
+    [`${CATALOG}/products`]: menu,
+    [`${CATALOG}/product_sets`]: () => ({ data: [burgers] }),
+    [SET]: (call) => (call.method === "GET" ? { ...burgers, product_catalog: { id: CATALOG } } : { id: SET }),
+  });
+  const { ctx, connection } = await world(meta.http);
+  await setCatalog(connection.id, CATALOG);
+  await result(ctx, "whatsapp_catalog_list", {});
+  await result(ctx, "whatsapp_catalog_collections", {});
+  const { card, output } = await approved(ctx, "whatsapp_catalog_collection_save", {
+    id: SET,
+    name: "Burgers",
+    products: ["x-bacon", "x-tudo"],
+  });
+  expect(card.title).toBe('Change the collection "Hambúrgueres" in the WhatsApp catalog');
+  expect(card.detail).toBe(
+    'Renamed from "Hambúrgueres" to "Burgers"\nAdds X-Tudo [x-tudo]\nRemoves X-Salada [x-salada]',
+  );
+  expect(meta.calls.find((c) => c.path === SET && c.method === "GET")?.query.get("fields")).toBe(
+    "id,name,filter,product_count,product_catalog",
+  );
+  expect(writes(meta.calls)).toEqual([
+    expect.objectContaining({
+      method: "POST",
+      path: SET,
+      body: { name: "Burgers", filter: '{"retailer_id":{"is_any":["x-bacon","x-tudo"]}}' },
+    }),
+  ]);
+  expect(output.content).toBe(
+    `Changed the collection "Burgers" (${SET}). Renamed from "Hambúrgueres" to "Burgers". Adds X-Tudo [x-tudo]. Removes X-Salada [x-salada].`,
+  );
+});
+
+test("a content id the catalog doesn't have is refused before anything is written", async () => {
+  const CATALOG = "1111100000000014";
+  const meta = fakeGraph({ [`${CATALOG}/products`]: menu });
+  const { ctx, connection } = await world(meta.http);
+  await setCatalog(connection.id, CATALOG);
+  const { output } = await approved(ctx, "whatsapp_catalog_collection_save", {
+    name: "Bebidas",
+    products: ["coca", "suco-uva"],
+  });
+  expect(output).toMatchObject({ isError: true, data: { code: "connector.refused" } });
+  expect(output.content).toBe(
+    "The catalog has no product with the content id suco-uva: read the products with catalog_list and use their ids, or add the products with catalog_save first. Nothing was changed.",
+  );
+  expect(writes(meta.calls)).toEqual([]);
+});
+
+test("a collection of another catalog is refused, for a change and a removal alike, before anything is written", async () => {
+  const CATALOG = "1111100000000015";
+  const SET = "1200000000000005";
+  const meta = fakeGraph({
+    [`${CATALOG}/products`]: menu,
+    [SET]: () => ({ id: SET, name: "Promoções", filter: "{}", product_catalog: { id: "9999999999999999" } }),
+  });
+  const { ctx, connection } = await world(meta.http);
+  await setCatalog(connection.id, CATALOG);
+  const change = await approved(ctx, "whatsapp_catalog_collection_save", { id: SET, name: "Ofertas" });
+  const removal = await approved(ctx, "whatsapp_catalog_collection_remove", { id: SET });
+  for (const { output } of [change, removal]) {
+    expect(output).toMatchObject({ isError: true, data: { code: "connector.refused" } });
+    expect(output.content).toContain(`The collection ${SET} isn't in this number's catalog`);
+  }
+  expect(writes(meta.calls)).toEqual([]);
+});
+
+test("catalog_collection_remove asks first, says its products stay, and deletes only the set", async () => {
+  const CATALOG = "1111100000000016";
+  const SET = "1200000000000006";
+  const desserts = { id: SET, name: "Sobremesas", filter: '{"retailer_id":{"eq":"x-tudo"}}', product_count: 1 };
+  const meta = fakeGraph({
+    [`${CATALOG}/products`]: menu,
+    [`${CATALOG}/product_sets`]: () => ({ data: [desserts] }),
+    [SET]: (call) => (call.method === "GET" ? { ...desserts, product_catalog: { id: CATALOG } } : { success: true }),
+  });
+  const { ctx, connection } = await world(meta.http);
+  await setCatalog(connection.id, CATALOG);
+  const unread = await approved(ctx, "whatsapp_catalog_collection_remove", { id: SET });
+  expect(unread.card.title).toBe(`Remove the collection ${SET} from the WhatsApp catalog`);
+
+  await result(ctx, "whatsapp_catalog_list", {});
+  await result(ctx, "whatsapp_catalog_collections", {});
+  const { card, output } = await approved(ctx, "whatsapp_catalog_collection_remove", { id: SET });
+  expect(card).toMatchObject({
+    title: 'Remove the collection "Sobremesas" from the WhatsApp catalog',
+    detail: "Only the grouping goes. Its products stay in the catalog: X-Tudo [x-tudo].",
+  });
+  expect(writes(meta.calls).map((c) => `${c.method} ${c.path}`)).toEqual([`DELETE ${SET}`, `DELETE ${SET}`]);
+  expect(output.content).toBe(`Removed the collection "Sobremesas" (${SET}). Its products stay in the catalog.`);
+});

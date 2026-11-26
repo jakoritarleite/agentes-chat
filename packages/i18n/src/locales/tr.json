@@ -8250,11 +8250,11 @@
     },
     "whatsapp_catalog_read": {
       "label": "Kataloğu okuma",
-      "description": "Numaranın Meta kataloğundaki ürünleri listeleme: adlar, fiyatlar, stok durumu ve görseller."
+      "description": "Numaranın Meta kataloğundaki ürünleri adları, fiyatları, stok durumu ve görselleriyle, koleksiyonlarıyla birlikte listeleme."
     },
     "whatsapp_catalog_write": {
       "label": "Kataloğu değiştirme",
-      "description": "Müşterilerin hemen gördüğü katalog ürünlerini ekleme, değiştirme ve kaldırma. Her değişiklik onay ister."
+      "description": "Müşterilerin hemen gördüğü katalog ürünlerini ve koleksiyonlarını ekleme, değiştirme ve kaldırma. Her değişiklik onay ister."
     },
     "x_posts_read": {
       "label": "Gönderileri okuma",
@@ -15137,7 +15137,10 @@
       "send_template": "Şablon gönder",
       "catalog_list": "Katalog ürünlerini listele",
       "catalog_save": "Katalog ürünlerini kaydet",
-      "catalog_remove": "Katalog ürünlerini kaldır"
+      "catalog_remove": "Katalog ürünlerini kaldır",
+      "catalog_collections": "Katalog koleksiyonlarını listele",
+      "catalog_collection_save": "Katalog koleksiyonunu kaydet",
+      "catalog_collection_remove": "Katalog koleksiyonunu kaldır"
     }
   },
   "toolReview": {

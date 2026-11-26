@@ -7989,11 +7989,11 @@
     },
     "whatsapp_catalog_read": {
       "label": "カタログを読む",
-      "description": "この番号のMetaカタログの商品を、名前、価格、在庫状況、画像とともに一覧表示します。"
+      "description": "この番号のMetaカタログの商品を、名前、価格、在庫状況、画像とともに一覧表示し、コレクションも表示します。"
     },
     "whatsapp_catalog_write": {
       "label": "カタログを変更",
-      "description": "カタログの商品を追加、変更、削除します。クライアントにすぐ表示されるため、変更のたびに承認を求めます。"
+      "description": "カタログの商品とコレクションを追加、変更、削除します。クライアントにすぐ表示されるため、変更のたびに承認を求めます。"
     },
     "x_posts_read": {
       "label": "ポストを読む",
@@ -14647,7 +14647,10 @@
       "send_template": "テンプレートを送信",
       "catalog_list": "カタログの商品を一覧表示",
       "catalog_save": "カタログの商品を保存",
-      "catalog_remove": "カタログの商品を削除"
+      "catalog_remove": "カタログの商品を削除",
+      "catalog_collections": "カタログのコレクションを一覧表示",
+      "catalog_collection_save": "カタログのコレクションを保存",
+      "catalog_collection_remove": "カタログのコレクションを削除"
     }
   },
   "toolReview": {

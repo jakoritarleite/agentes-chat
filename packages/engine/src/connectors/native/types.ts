@@ -73,8 +73,11 @@ export interface NativeTool {
    * workspace's `connectorUsdPerMonth` before it runs. What it did cost comes back as the output's `costNanoUsd`.
    */
   most?(input: Record<string, unknown>): number;
-  /** Its approval card's words, where the catalog's title template can't say what changes (a list of products). */
-  describe?(input: Record<string, unknown>): { title: string; detail: string };
+  /**
+   * Its approval card's words, where the catalog's title template can't say what changes (a list of products). Drawn
+   * before the call runs and without a read: what the connection's tools already read is the service's to remember.
+   */
+  describe?(input: Record<string, unknown>, connection: NativeConnection): { title: string; detail: string };
   run(input: Record<string, unknown>, call: NativeCall): Promise<ToolOutput>;
 }
 

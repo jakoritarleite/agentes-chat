@@ -111,7 +111,7 @@ export function createNativeConnectorToolSource(
             ahead: true,
             ...(tool.external ? { external: true } : {}),
             describe: (input) =>
-              tool.describe?.(input) ?? {
+              tool.describe?.(input, connection) ?? {
                 title: mapped.title ? fillTitle(mapped.title, input) : `${def.label}: ${verb}`,
                 detail: Object.entries(input)
                   .map(([k, v]) => `${k}=${typeof v === "object" ? JSON.stringify(v) : String(v)}`)

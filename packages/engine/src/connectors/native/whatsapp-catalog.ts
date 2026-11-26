@@ -3,7 +3,8 @@ import type { JsonSchema } from "../../tools/json-schema";
 /**
  * The business's Meta catalog as WhatsApp's agent tools change it (ADR 0243 §13): what a product is as the agent
  * gives it, the requests of Meta's Catalog Batch API (`POST /{catalog}/items_batch`) made from it, what its approval
- * card says, and what Meta's answer means for each product. No network here: `whatsapp.ts` calls Meta.
+ * card says, and what Meta's answer means for each product; and its collections (Meta's product sets) the same way.
+ * No network here: `whatsapp.ts` calls Meta.
  */
 
 /** Products one `catalog_save` or `catalog_remove` changes: a menu fits in two calls, and its card stays readable. */
@@ -232,4 +233,164 @@ export function outcomeText(outcome: BatchOutcome, verb: "Saved in" | "Removed f
   }
   if (lines.length === 0) lines.push("Meta changed nothing.");
   return lines.join(" ");
+}
+
+// ── Collections (Meta's product sets) ────────────────────────────────────────
+
+/** Products one collection names through `catalog_collection_save`. */
+export const COLLECTION_MAX = 100;
+
+/** What `GET /{catalog}/product_sets` and `GET /{product_set}` are asked for. */
+export const COLLECTION_FIELDS = "id,name,filter,product_count";
+
+/** A product set as Meta answers it: `filter` is its rule as a JSON string. */
+export interface MetaSet {
+  id?: string;
+  name?: string;
+  filter?: string;
+  product_count?: number;
+}
+
+/** A collection as the tools read it: its products by content id when its rule lists them, else its rule as it is. */
+export interface Collection {
+  id: string;
+  name: string;
+  count: number | null;
+  products: string[] | null;
+  filter: string | null;
+}
+
+/** The rule these tools write: exactly these content ids. */
+export const collectionFilter = (ids: string[]) => JSON.stringify({ retailer_id: { is_any: ids } });
+
+const onlyKey = (v: unknown): [string, unknown] | null => {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return null;
+  const entries = Object.entries(v);
+  return entries.length === 1 ? (entries[0] as [string, unknown]) : null;
+};
+
+/**
+ * The content ids a rule lists, when it is only a list of content ids (`{"retailer_id": {"is_any": […]}}` or `eq`), as
+ * these tools write and Commerce Manager writes a hand-picked set. Any other rule (by price, by type) is null.
+ */
+export function filterProducts(filter: string | undefined): string[] | null {
+  let rule: unknown;
+  try {
+    rule = JSON.parse(filter ?? "");
+  } catch {
+    return null;
+  }
+  const field = onlyKey(rule);
+  const test = field?.[0] === "retailer_id" ? onlyKey(field[1]) : null;
+  if (test?.[0] === "eq" && typeof test[1] === "string") return [test[1]];
+  if (test?.[0] === "is_any" && Array.isArray(test[1]) && test[1].every((id) => typeof id === "string")) return test[1];
+  return null;
+}
+
+export function collectionOf(set: MetaSet): Collection {
+  const products = filterProducts(set.filter);
+  return {
+    id: set.id ?? "",
+    name: set.name ?? "",
+    count: set.product_count ?? null,
+    products,
+    filter: products ? null : (set.filter ?? null),
+  };
+}
+
+/** What a save gives: no id makes a collection; an id changes that one, its name, its products or both. */
+export interface CollectionInput {
+  id?: string;
+  name?: string;
+  products?: string[];
+}
+
+/** Meta's ids are digits: anything else would name another object of the Graph API. */
+export const collectionIdProblem = (id: string) =>
+  /^\d{1,30}$/.test(id) ? null : `${id || "That"} isn't a collection's id: read them with catalog_collections.`;
+
+export function collectionProblem(input: CollectionInput): string | null {
+  if (input.id) {
+    if (input.name === undefined && input.products === undefined)
+      return "Give the collection's new name, its products, or both.";
+    return collectionIdProblem(input.id);
+  }
+  if (input.name === undefined || input.products === undefined)
+    return "A new collection needs its name and its products (content ids from catalog_list).";
+  return null;
+}
+
+/** What the tools know of the catalog without asking Meta: an approval card is drawn before the call runs. */
+export interface CatalogMemory {
+  name(contentId: string): string | undefined;
+  collection(id: string): Collection | undefined;
+}
+
+const namedBy = (name: (id: string) => string | undefined) => (id: string) => {
+  const n = name(id);
+  return n ? `${n} [${id}]` : `[${id}]`;
+};
+
+/** What a save changes in a collection, line by line; `before` null: what it was isn't known. */
+export function collectionChanges(
+  before: Pick<Collection, "name" | "products"> | null,
+  input: CollectionInput,
+  name: (id: string) => string | undefined,
+): string[] {
+  const named = namedBy(name);
+  const lines: string[] = [];
+  if (input.name !== undefined && input.name !== before?.name) {
+    lines.push(before ? `Renamed from "${before.name}" to "${input.name}"` : `Named "${input.name}"`);
+  }
+  if (input.products) {
+    const after = input.products;
+    if (before?.products) {
+      const was = new Set(before.products);
+      const now = new Set(after);
+      for (const id of after) if (!was.has(id)) lines.push(`Adds ${named(id)}`);
+      for (const id of before.products) if (!now.has(id)) lines.push(`Removes ${named(id)}`);
+    } else {
+      lines.push(`Its products become: ${after.map(named).join(", ")}`);
+    }
+  }
+  return lines;
+}
+
+/** What a save did, as the agent reads it. */
+export function collectionSavedText(
+  saved: Collection,
+  before: Collection | null,
+  input: CollectionInput,
+  name: (id: string) => string | undefined,
+) {
+  if (!before)
+    return `Made the collection "${saved.name}" (${saved.id}) with ${(saved.products ?? []).map(namedBy(name)).join(", ")}.`;
+  const changes = collectionChanges(before, input, name);
+  return [`Changed the collection "${saved.name}" (${saved.id}).`, ...changes.map((c) => `${c}.`)].join(" ");
+}
+
+/** The approval card of a collection's save: its name, and its products by name or what changes in them. */
+export function describeCollectionSave(input: CollectionInput, memory: CatalogMemory) {
+  const named = namedBy(memory.name);
+  if (!input.id) {
+    return {
+      title: `Create the collection "${input.name ?? ""}" in the WhatsApp catalog`,
+      detail: (input.products ?? []).map(named).join("\n"),
+    };
+  }
+  const before = memory.collection(input.id) ?? null;
+  const changes = collectionChanges(before, input, memory.name);
+  return {
+    title: `Change the collection ${before ? `"${before.name}"` : input.id} in the WhatsApp catalog`,
+    detail: changes.length > 0 ? changes.join("\n") : "Nothing changes",
+  };
+}
+
+export function describeCollectionRemove(id: string, memory: CatalogMemory) {
+  const set = memory.collection(id);
+  const kept = set?.products?.length ? `: ${set.products.map(namedBy(memory.name)).join(", ")}` : "";
+  return {
+    title: `Remove the collection ${set ? `"${set.name}"` : id} from the WhatsApp catalog`,
+    detail: `Only the grouping goes. Its products stay in the catalog${kept}.`,
+  };
 }

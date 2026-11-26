@@ -20050,13 +20050,13 @@
     "value": "Read the catalog"
   },
   "scopes.whatsapp_catalog_read.description": {
-    "value": "List the products of the number's Meta catalog: names, prices, availability and pictures."
+    "value": "List the products of the number's Meta catalog, with names, prices, availability and pictures, and its collections."
   },
   "scopes.whatsapp_catalog_write.label": {
     "value": "Change the catalog"
   },
   "scopes.whatsapp_catalog_write.description": {
-    "value": "Add, change and remove the catalog's products, which clients see at once: every change asks for approval."
+    "value": "Add, change and remove the catalog's products and collections, which clients see at once: every change asks for approval."
   },
   "scopes.x_posts_read.label": {
     "value": "Read posts"
@@ -37296,6 +37296,15 @@
   },
   "toolNames.label.catalog_remove": {
     "value": "Remove catalog products"
+  },
+  "toolNames.label.catalog_collections": {
+    "value": "List catalog collections"
+  },
+  "toolNames.label.catalog_collection_save": {
+    "value": "Save a catalog collection"
+  },
+  "toolNames.label.catalog_collection_remove": {
+    "value": "Remove a catalog collection"
   },
   "toolReview.title": {
     "value": "Review what the agent can do on its own"

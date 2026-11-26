@@ -8334,11 +8334,11 @@
     },
     "whatsapp_catalog_read": {
       "label": "Catalogus lezen",
-      "description": "De producten van de Meta-catalogus van het nummer weergeven: namen, prijzen, beschikbaarheid en afbeeldingen."
+      "description": "De producten van de Meta-catalogus van het nummer weergeven, met namen, prijzen, beschikbaarheid en afbeeldingen, en de collecties ervan."
     },
     "whatsapp_catalog_write": {
       "label": "Catalogus wijzigen",
-      "description": "Producten van de catalogus toevoegen, wijzigen en verwijderen, die klanten meteen zien. Elke wijziging vraagt om goedkeuring."
+      "description": "Producten en collecties van de catalogus toevoegen, wijzigen en verwijderen, die klanten meteen zien. Elke wijziging vraagt om goedkeuring."
     },
     "x_posts_read": {
       "label": "Posts lezen",
@@ -15275,7 +15275,10 @@
       "send_template": "Sjabloon sturen",
       "catalog_list": "Catalogusproducten weergeven",
       "catalog_save": "Catalogusproducten opslaan",
-      "catalog_remove": "Catalogusproducten verwijderen"
+      "catalog_remove": "Catalogusproducten verwijderen",
+      "catalog_collections": "Cataloguscollecties weergeven",
+      "catalog_collection_save": "Cataloguscollectie opslaan",
+      "catalog_collection_remove": "Cataloguscollectie verwijderen"
     }
   },
   "toolReview": {

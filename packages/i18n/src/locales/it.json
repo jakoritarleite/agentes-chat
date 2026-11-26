@@ -8597,11 +8597,11 @@
     },
     "whatsapp_catalog_read": {
       "label": "Leggere il catalogo",
-      "description": "Elencare i prodotti del catalogo Meta del numero: nomi, prezzi, disponibilità e immagini."
+      "description": "Elencare i prodotti del catalogo Meta del numero, con nomi, prezzi, disponibilità e immagini, e le sue collezioni."
     },
     "whatsapp_catalog_write": {
       "label": "Modificare il catalogo",
-      "description": "Aggiungere, modificare e rimuovere i prodotti del catalogo, che i clienti vedono subito. Ogni modifica chiede l'approvazione."
+      "description": "Aggiungere, modificare e rimuovere i prodotti e le collezioni del catalogo, che i clienti vedono subito. Ogni modifica chiede l'approvazione."
     },
     "x_posts_read": {
       "label": "Leggere i post",
@@ -15747,7 +15747,10 @@
       "send_template": "Invia modello",
       "catalog_list": "Elenca i prodotti del catalogo",
       "catalog_save": "Salva prodotti nel catalogo",
-      "catalog_remove": "Rimuovi prodotti dal catalogo"
+      "catalog_remove": "Rimuovi prodotti dal catalogo",
+      "catalog_collections": "Elenca le collezioni del catalogo",
+      "catalog_collection_save": "Salva una collezione del catalogo",
+      "catalog_collection_remove": "Rimuovi una collezione dal catalogo"
     }
   },
   "toolReview": {
