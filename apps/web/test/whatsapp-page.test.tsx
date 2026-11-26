@@ -24,7 +24,7 @@ const inbox: WhatsAppInbox = {
     connectionId: "00000000-0000-4000-8000-0000000000c1",
     label: "Prosa (+55 35 99999-0000)",
     status: "active",
-    settings: { onPersonReply: "pause", pauseHours: 12 },
+    settings: { onPersonReply: "pause", pauseHours: 12, catalogId: null, productLink: null },
     canManage: true,
     sendKey: "fixture-send-key",
   },
@@ -277,4 +277,25 @@ test("a photo shows from our server with its caption under it; one on its way ho
   // What the business sent from the phone's app shows the same way, on its side.
   expect(screen().getByAltText("O cardápio de hoje").closest(".ac-msg--own")).toBeTruthy();
   expect(document.querySelector(".wa__messages")?.textContent).not.toMatch(/\[photo\]|\[sticker\]/);
+});
+
+test("the settings take the catalog's id as digits and the product link, and save them with the rest", async () => {
+  const state = await open();
+  await act(async () => fireEvent.click(screen().getByRole("button", { name: "Configurações" })));
+  const id = screen().getByRole("textbox", { name: "ID do catálogo" }) as HTMLInputElement;
+  await act(async () => fireEvent.change(id, { target: { value: "2346 9418-9942 7745" } }));
+  expect(id.value).toBe("2346941899427745");
+  await act(async () =>
+    fireEvent.change(screen().getByRole("textbox", { name: "Link dos produtos" }), {
+      target: { value: " https://prosa.example.com/cardapio " },
+    }),
+  );
+  await act(async () => fireEvent.click(screen().getByRole("button", { name: "Salvar" })));
+  await settle(4);
+  expect(called(state, "whatsapp.settings")).toEqual([
+    [
+      ORG_ID,
+      { onPersonReply: "pause", catalogId: "2346941899427745", productLink: "https://prosa.example.com/cardapio" },
+    ],
+  ]);
 });

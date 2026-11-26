@@ -55,6 +55,11 @@ export interface NativeCall {
   file(id: string): Promise<NativeFile>;
   /** A link of ours to that file the vendor can fetch for an hour, or null when the internet can't reach this server. */
   mediaLink?(id: string): Promise<string | null>;
+  /**
+   * A lasting public link to that file for a catalog product's picture (Meta fetches it again later), or null when
+   * this server has no https address. Refused for anything but a JPEG, PNG, WebP or GIF.
+   */
+  pictureLink?(id: string): Promise<string | null>;
 }
 
 export interface NativeTool {
@@ -68,6 +73,8 @@ export interface NativeTool {
    * workspace's `connectorUsdPerMonth` before it runs. What it did cost comes back as the output's `costNanoUsd`.
    */
   most?(input: Record<string, unknown>): number;
+  /** Its approval card's words, where the catalog's title template can't say what changes (a list of products). */
+  describe?(input: Record<string, unknown>): { title: string; detail: string };
   run(input: Record<string, unknown>, call: NativeCall): Promise<ToolOutput>;
 }
 

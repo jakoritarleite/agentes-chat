@@ -9,6 +9,7 @@ import type { ConnectionSecret } from "../connections";
 import {
   json,
   type NativeApp,
+  type NativeCall,
   type NativeConnection,
   NativeError,
   type NativeErrorCode,
@@ -17,6 +18,23 @@ import {
   pageSize,
   str,
 } from "./types";
+import {
+  BATCH_ENDED,
+  type BatchAnswer,
+  type BatchRequest,
+  type BatchStatus,
+  batchOutcome,
+  CATALOG_BATCH_MAX,
+  describeRemove,
+  describeSave,
+  outcomeText,
+  type ProductInput,
+  productIdInput,
+  productInput,
+  productsProblem,
+  removeRequests,
+  saveRequests,
+} from "./whatsapp-catalog";
 
 /**
  * WhatsApp through this server's own Meta app (ADR 0243): a workspace connects its number with a system user's token,
@@ -647,6 +665,96 @@ const sent = (what: string, wamid: string | null): ToolOutput => ({
   data: { messageId: wamid },
 });
 
+// ── The catalog (ADR 0243 §13) ───────────────────────────────────────────────
+
+/** How long a catalog change is followed for Meta's verdict before the agent is told to read it later. */
+const BATCH_POLLS = 6;
+const BATCH_POLL_MS = 2000;
+
+/** The catalog the number sells from: the settings', since Meta tells a coexistence number's catalog to nobody. */
+async function sellingCatalog(call: NativeCall) {
+  const settings = await whatsappSettingsOf(call.db, call.connection.id);
+  if (!settings.catalogId) {
+    throw new NativeError(
+      "connector.refused",
+      "This number's Meta catalog isn't known yet: someone who manages connectors types its id in the WhatsApp tab's settings (Commerce Manager shows it), or it is learned from the first cart a client sends.",
+    );
+  }
+  return { catalogId: settings.catalogId, productLink: settings.productLink };
+}
+
+/** A Graph call on the catalog: Meta's refusal in its words, and what Meta's side needs when it is a permission. */
+async function catalogGraph<T>(call: NativeCall, path: string, init: Parameters<typeof graph>[3] = {}) {
+  try {
+    return await graph<T>(call.http, tokenOf(call.secret), path, init);
+  } catch (error) {
+    if (!(error instanceof GraphRefusal) || error.code !== "connector.refused") throw error;
+    const code = error.meta.code ?? 0;
+    const permission = code === 10 || (code >= 200 && code < 300);
+    throw new NativeError(
+      "connector.refused",
+      `Meta refused it: "${error.meta.said}".${permission ? " The number's system user needs this catalog with Manage catalog (Meta's Business settings, the system user's assets)." : ""}`,
+    );
+  }
+}
+
+/** Which of these content ids the catalog already has. */
+async function existingProducts(call: NativeCall, catalogId: string, ids: string[]) {
+  const page = await catalogGraph<{ data?: { retailer_id?: string }[] }>(call, `${catalogId}/products`, {
+    query: {
+      fields: "retailer_id",
+      filter: JSON.stringify({ retailer_id: { is_any: ids } }),
+      limit: String(ids.length),
+    },
+  });
+  return new Set((page.data ?? []).flatMap((p) => (p.retailer_id ? [p.retailer_id] : [])));
+}
+
+/** Sends a batch, then follows it a little while (Meta processes it after answering): what became of each product. */
+async function runBatch(call: NativeCall, catalogId: string, requests: BatchRequest[]) {
+  const answer = await catalogGraph<BatchAnswer>(call, `${catalogId}/items_batch`, {
+    method: "POST",
+    body: { item_type: "PRODUCT_ITEM", allow_upsert: true, requests },
+  });
+  const handle = answer.handles?.[0];
+  let status: BatchStatus | null = null;
+  for (let tries = 0; handle && tries < BATCH_POLLS; tries++) {
+    if (tries > 0) await Bun.sleep(BATCH_POLL_MS);
+    const page = await catalogGraph<{ data?: BatchStatus[] }>(call, `${catalogId}/check_batch_request_status`, {
+      query: { handle },
+    });
+    status = page.data?.[0] ?? null;
+    if (status?.status && BATCH_ENDED.has(status.status)) break;
+  }
+  return batchOutcome(
+    requests.map((r) => r.data.id),
+    answer,
+    status,
+  );
+}
+
+const productsOf = (input: Record<string, unknown>): ProductInput[] =>
+  (Array.isArray(input.products) ? (input.products as ProductInput[]) : []).map((p) => ({ ...p, id: p.id.trim() }));
+
+const idsOf = (input: Record<string, unknown>) => [
+  ...new Set((Array.isArray(input.ids) ? input.ids : []).map((id) => str(id).trim())),
+];
+
+/** A new product's brand when the agent gives none: the business's name on WhatsApp, without its number. */
+const brandOf = (connection: NativeConnection) =>
+  (connection.accountLabel ?? connection.label).replace(/\s*\([^()]*\)$/, "");
+
+interface MetaProduct {
+  retailer_id?: string;
+  name?: string;
+  description?: string;
+  price?: string;
+  currency?: string;
+  availability?: string;
+  image_url?: string;
+  url?: string;
+}
+
 const tools: Record<string, NativeTool> = {
   list_chats: {
     external: true,
@@ -759,6 +867,132 @@ const tools: Record<string, NativeTool> = {
       return sent(`Sent the template ${str(input.template)}`, wamid);
     },
   },
+  catalog_list: {
+    description: `The products of the number's Meta catalog, the one clients order from in WhatsApp carts: each one's content id (what catalog_save and catalog_remove take), name, description, price, availability, picture and link. \`search\` keeps the products whose name has those words; \`after\` reads the next page.`,
+    input: {
+      properties: {
+        search: { type: "string", minLength: 1, maxLength: 100, description: "Words in the product's name." },
+        limit: { type: "integer", minimum: 1, maximum: CATALOG_BATCH_MAX, description: "How many (default 50)." },
+        after: { type: "string", maxLength: 500, description: "The previous page's `next`." },
+      },
+    },
+    async run(input, call) {
+      const { catalogId } = await sellingCatalog(call);
+      const search = str(input.search).trim();
+      const after = str(input.after);
+      const page = await catalogGraph<{
+        data?: MetaProduct[];
+        paging?: { cursors?: { after?: string }; next?: string };
+      }>(call, `${catalogId}/products`, {
+        query: {
+          fields: "retailer_id,name,description,price,currency,availability,image_url,url",
+          limit: String(pageSize(input.limit ?? CATALOG_BATCH_MAX)),
+          ...(search ? { filter: JSON.stringify({ name: { i_contains: search } }) } : {}),
+          ...(after ? { after } : {}),
+        },
+      });
+      const products = page.data ?? [];
+      rememberCatalogNames(
+        catalogId,
+        products.flatMap((p): [string, string][] => (p.retailer_id && p.name ? [[p.retailer_id, p.name]] : [])),
+      );
+      if (products.length === 0) {
+        return {
+          content: search
+            ? `No product of the catalog has "${search}" in its name.`
+            : after
+              ? "No more products."
+              : "The catalog has no products yet: add them with catalog_save.",
+        };
+      }
+      return json({
+        products: products.map((p) => ({
+          id: p.retailer_id ?? null,
+          name: p.name ?? null,
+          description: p.description ?? null,
+          price: p.price ?? null,
+          currency: p.currency ?? null,
+          availability: p.availability ?? null,
+          image: p.image_url ?? null,
+          link: p.url ?? null,
+        })),
+        next: page.paging?.next ? (page.paging.cursors?.after ?? null) : null,
+      });
+    },
+  },
+  catalog_save: {
+    description: `Add products to the number's Meta catalog or change them, up to ${CATALOG_BATCH_MAX} a call. Clients see the change in WhatsApp at once, so a person approves it first. Each product by its content id, with only the fields that change: a price or an availability alone changes only that. A new product needs title, description, price and a picture (image_url, or image_file for a picture in the Drive). Meta's verdict on each product comes back.`,
+    input: {
+      properties: {
+        products: { type: "array", minItems: 1, maxItems: CATALOG_BATCH_MAX, items: productInput },
+      },
+      required: ["products"],
+    },
+    describe: (input) => describeSave(productsOf(input)),
+    async run(input, call) {
+      const products = productsOf(input);
+      const problem = productsProblem(products);
+      if (problem) throw new NativeError("connector.refused", `${problem} Nothing was changed.`);
+      const { catalogId, productLink } = await sellingCatalog(call);
+      const existing = await existingProducts(
+        call,
+        catalogId,
+        products.map((p) => p.id),
+      );
+      const unlinked = products.filter((p) => !existing.has(p.id) && !p.link);
+      if (!productLink && unlinked.length > 0) {
+        throw new NativeError(
+          "connector.refused",
+          `Meta needs a link on a new product (${unlinked.map((p) => p.id).join(", ")}), and this number has no product link: someone who manages connectors sets it in the WhatsApp tab's settings (the business's site or menu page), or give each new product its link. Nothing was changed.`,
+        );
+      }
+      const pictures = new Map<string, string>();
+      for (const p of products) {
+        const picture = p.image_url?.trim() ?? (p.image_file ? await call.pictureLink?.(p.image_file) : undefined);
+        if (p.image_file && !picture) {
+          throw new NativeError(
+            "connector.refused",
+            "Meta fetches a product's picture from a link, and this server has no https address: give image_url (a picture on the web), or the server's owner puts the server on a public https address. Nothing was changed.",
+          );
+        }
+        if (picture) pictures.set(p.id, picture);
+      }
+      const requests = saveRequests(products, {
+        existing,
+        pictures,
+        link: productLink,
+        brand: brandOf(call.connection),
+      });
+      const outcome = await runBatch(call, catalogId, requests);
+      const names = new Map(products.flatMap((p): [string, string][] => (p.title ? [[p.id, p.title]] : [])));
+      rememberCatalogNames(
+        catalogId,
+        outcome.done.flatMap((id): [string, string][] => {
+          const name = names.get(id);
+          return name ? [[id, name]] : [];
+        }),
+      );
+      return { content: outcomeText(outcome, "Saved in", names), data: { catalogId, ...outcome } };
+    },
+  },
+  catalog_remove: {
+    description: `Remove products from the number's Meta catalog by content id, up to ${CATALOG_BATCH_MAX} a call. Clients stop seeing them at once, so a person approves it first. To stop selling something for a while, set its availability to out of stock with catalog_save instead.`,
+    input: {
+      properties: { ids: { type: "array", minItems: 1, maxItems: CATALOG_BATCH_MAX, items: productIdInput } },
+      required: ["ids"],
+    },
+    describe: (input) => describeRemove(idsOf(input)),
+    async run(input, call) {
+      const ids = idsOf(input);
+      const { catalogId } = await sellingCatalog(call);
+      const outcome = await runBatch(call, catalogId, removeRequests(ids));
+      rememberCatalogNames(
+        catalogId,
+        outcome.done.map((id): [string, null] => [id, null]),
+      );
+      return { content: outcomeText(outcome, "Removed from", new Map()), data: { catalogId, ...outcome } };
+    },
+  },
 };
 
 // ── The catalog's names ──────────────────────────────────────────────────────
@@ -828,6 +1062,19 @@ export async function whatsappCatalogNames(
     if (name) catalog.set(id, { name });
   }
   return catalog;
+}
+
+/** Names the catalog tools just read or wrote (null: removed), so the next cart is named without asking Meta. */
+function rememberCatalogNames(catalogId: string, names: [string, string | null][], now = Date.now()) {
+  let cached = catalogCache.get(catalogId);
+  if (!cached || cached.until < now) {
+    cached = { names: new Map(), until: now + CATALOG_KEEP_MS, warned: false };
+    catalogCache.set(catalogId, cached);
+  }
+  for (const [id, name] of names) {
+    if (name === null) cached.names.delete(id);
+    else cached.names.set(id, name);
+  }
 }
 
 // ── Connecting ───────────────────────────────────────────────────────────────
@@ -945,8 +1192,17 @@ export const ON_PERSON_REPLY: readonly OnPersonReply[] = ["pause", "pause_for", 
 export interface WhatsAppSettings {
   onPersonReply: OnPersonReply;
   pauseHours: number;
+  /** The Meta catalog the number sells from (§13): typed in the tab, or learned from the first cart. Null: unknown. */
+  catalogId: string | null;
+  /** The page a new catalog product links to (Meta requires one), unless the agent gives it its own. */
+  productLink: string | null;
 }
-export const DEFAULT_WHATSAPP_SETTINGS: WhatsAppSettings = { onPersonReply: "pause", pauseHours: 12 };
+export const DEFAULT_WHATSAPP_SETTINGS: WhatsAppSettings = {
+  onPersonReply: "pause",
+  pauseHours: 12,
+  catalogId: null,
+  productLink: null,
+};
 
 export async function whatsappSettingsOf(db: Database, connectionId: string): Promise<WhatsAppSettings> {
   const [row] = await db.select().from(whatsappSettings).where(eq(whatsappSettings.connectionId, connectionId));
@@ -954,7 +1210,46 @@ export async function whatsappSettingsOf(db: Database, connectionId: string): Pr
   const onPersonReply = ON_PERSON_REPLY.includes(row.onPersonReply as OnPersonReply)
     ? (row.onPersonReply as OnPersonReply)
     : DEFAULT_WHATSAPP_SETTINGS.onPersonReply;
-  return { onPersonReply, pauseHours: row.pauseHours };
+  return { onPersonReply, pauseHours: row.pauseHours, catalogId: row.catalogId, productLink: row.productLink };
+}
+
+/** A catalog's id as Commerce Manager shows it: digits only. */
+export const CATALOG_ID = /^\d{5,30}$/;
+
+/**
+ * The catalog a client's cart came from becomes the number's when it has none yet: Meta tells a coexistence number's
+ * catalog to nobody (`/{waba}/product_catalogs` refuses an SMB account), but every cart names it. A catalog a person
+ * set stays.
+ */
+export async function learnWhatsAppCatalog(db: Database, connection: NativeConnection, catalogId: string) {
+  if (!CATALOG_ID.test(catalogId)) return;
+  await db
+    .insert(whatsappSettings)
+    .values({ connectionId: connection.id, orgId: connection.orgId, catalogId })
+    .onConflictDoUpdate({
+      target: whatsappSettings.connectionId,
+      set: { catalogId: sql`coalesce(${whatsappSettings.catalogId}, excluded.catalog_id)` },
+    });
+}
+
+/** A catalog this number may sell from: Meta lets its token read it, and it's a commerce catalog. */
+export async function checkWhatsAppCatalog(http: typeof fetch, secret: ConnectionSecret, catalogId: string) {
+  let found: { vertical?: string };
+  try {
+    found = await graph(http, tokenOf(secret), catalogId, { query: { fields: "name,vertical" } });
+  } catch (error) {
+    if (!(error instanceof GraphRefusal) || error.code !== "connector.refused") throw error;
+    throw new NativeError(
+      "connector.refused",
+      `Meta doesn't let this number read the catalog ${catalogId}: "${error.meta.said}". Check the id in Commerce Manager, and that the number's system user has the catalog.`,
+    );
+  }
+  if (found.vertical?.toLowerCase() !== "commerce") {
+    throw new NativeError(
+      "connector.refused",
+      `The catalog ${catalogId} is ${found.vertical ? `a ${found.vertical} catalog` : "not a product catalog"}: WhatsApp sells from an e-commerce catalog.`,
+    );
+  }
 }
 
 /** The pause a person's answer puts on the agent, by the settings: null when the agent keeps answering. */

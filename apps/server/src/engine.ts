@@ -122,6 +122,7 @@ import {
   officeLiveExporter,
   platformCapJudge,
   prepareAgentCode,
+  productPictureLinks,
   publishUserEvent,
   queueBudgetEmail,
   type ResolveHost,
@@ -557,6 +558,7 @@ export function buildEngine(o: EngineOptions) {
           publicUrl: config.PUBLIC_URL,
           resolveHost: o.resolveHost,
         }),
+        pictures: productPictureLinks({ secret: config.AGENTES_SECRET, publicUrl: config.PUBLIC_URL }),
       }),
       // People's mailboxes (ADR 0038): only when the server has a mail path (Composio, IMAP).
       createMailToolSource({

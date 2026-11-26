@@ -5841,6 +5841,13 @@
       "copy": "Copiar",
       "copied": "Copiado"
     },
+    "catalog": {
+      "title": "Catálogo",
+      "id": "ID del catálogo",
+      "idHint": "El catálogo de Meta del que piden tus clientes. Commerce Manager muestra su ID. Si queda vacío, se toma del primer carrito que envíe un cliente.",
+      "link": "Enlace de los productos",
+      "linkHint": "Tu sitio, o la página que muestra lo que vendes. Meta pide un enlace en cada producto, y los agentes usan este salvo que le den a un producto el suyo."
+    },
     "paused": {
       "short": "Agente pausado",
       "no": "El agente responde",
@@ -5868,7 +5875,7 @@
       "failed": "No entregado: {{error}}"
     },
     "settings": {
-      "open": "Cuando alguien responde",
+      "open": "Configuración",
       "title": "Cuando alguien responde a un cliente a mano, aquí o por teléfono",
       "pause": "Pausar el agente",
       "pauseFor": "Pausar por unas horas",
@@ -8512,6 +8519,22 @@
     "telegram_messages_write": {
       "label": "Enviar mensajes",
       "description": "Enviar, editar y fijar mensajes y archivos como el bot. Borrar mensajes, expulsar personas y los enlaces de invitación piden aprobación."
+    },
+    "whatsapp_messages_read": {
+      "label": "Leer conversaciones",
+      "description": "Listar las conversaciones del número y leer lo que escribieron los clientes."
+    },
+    "whatsapp_messages_write": {
+      "label": "Responder a clientes",
+      "description": "Responder a un cliente hasta 24 horas después de su último mensaje. Un mensaje de plantilla, que puede iniciar una conversación y que Meta cobra, pide aprobación."
+    },
+    "whatsapp_catalog_read": {
+      "label": "Leer el catálogo",
+      "description": "Listar los productos del catálogo de Meta del número: nombres, precios, disponibilidad e imágenes."
+    },
+    "whatsapp_catalog_write": {
+      "label": "Cambiar el catálogo",
+      "description": "Agregar, cambiar y quitar productos del catálogo, que los clientes ven al instante. Cada cambio pide aprobación."
     },
     "x_posts_read": {
       "label": "Leer publicaciones",
@@ -14573,6 +14596,7 @@
       "whatsapp_own": {
         "1": "Leer lo que los clientes escriben a tu número",
         "2": "Responder a los clientes hasta 24 horas después de su último mensaje",
+        "3": "Llenar tu catálogo y mantener sus precios al día, con tu aprobación",
         "ask": "Los mensajes de plantilla, que Meta cobra, siempre piden tu aprobación"
       },
       "database": {
@@ -15622,7 +15646,11 @@
       "list_videos": "Listar videos",
       "get_creator_info": "Ver opciones de publicación",
       "get_post_status": "Ver estado de la subida",
-      "upload_draft": "Enviar a borradores"
+      "upload_draft": "Enviar a borradores",
+      "send_template": "Enviar plantilla",
+      "catalog_list": "Listar productos del catálogo",
+      "catalog_save": "Guardar productos en el catálogo",
+      "catalog_remove": "Quitar productos del catálogo"
     }
   },
   "toolReview": {

@@ -5658,6 +5658,13 @@
       "copy": "Kopieren",
       "copied": "Kopiert"
     },
+    "catalog": {
+      "title": "Katalog",
+      "id": "Katalog-ID",
+      "idHint": "Der Meta-Katalog, aus dem deine Kunden bestellen. Der Commerce Manager zeigt seine ID. Bleibt das Feld leer, wird er aus dem ersten Warenkorb übernommen, den ein Kunde schickt.",
+      "link": "Produktlink",
+      "linkHint": "Deine Website oder die Seite mit deinem Angebot. Meta verlangt für jedes Produkt einen Link, und Agenten nehmen diesen, außer sie geben einem Produkt einen eigenen."
+    },
     "paused": {
       "short": "Agent pausiert",
       "no": "Der Agent antwortet",
@@ -5685,7 +5692,7 @@
       "failed": "Nicht zugestellt: {{error}}"
     },
     "settings": {
-      "open": "Wenn jemand antwortet",
+      "open": "Einstellungen",
       "title": "Wenn jemand einem Kunden von Hand antwortet, hier oder am Telefon",
       "pause": "Agent pausieren",
       "pauseFor": "Für einige Stunden pausieren",
@@ -8278,6 +8285,22 @@
     "telegram_messages_write": {
       "label": "Nachrichten senden",
       "description": "Nachrichten und Dateien als Bot senden, bearbeiten und anheften. Nachrichten löschen, Leute sperren und Einladungslinks fragen nach Freigabe."
+    },
+    "whatsapp_messages_read": {
+      "label": "Unterhaltungen lesen",
+      "description": "Die Unterhaltungen der Nummer auflisten und lesen, was Kunden geschrieben haben."
+    },
+    "whatsapp_messages_write": {
+      "label": "Kunden antworten",
+      "description": "Einem Kunden bis zu 24 Stunden nach seiner letzten Nachricht antworten. Eine Vorlagennachricht, die eine Unterhaltung beginnen kann und von Meta berechnet wird, fragt nach Freigabe."
+    },
+    "whatsapp_catalog_read": {
+      "label": "Katalog lesen",
+      "description": "Die Produkte des Meta-Katalogs der Nummer auflisten: Namen, Preise, Verfügbarkeit und Bilder."
+    },
+    "whatsapp_catalog_write": {
+      "label": "Katalog ändern",
+      "description": "Produkte des Katalogs hinzufügen, ändern und entfernen, die Kunden sofort sehen. Jede Änderung fragt nach Freigabe."
     },
     "x_posts_read": {
       "label": "Beiträge lesen",
@@ -14135,6 +14158,7 @@
       "whatsapp_own": {
         "1": "Lesen, was Kunden an deine Nummer schreiben",
         "2": "Kunden bis zu 24 Stunden nach ihrer letzten Nachricht antworten",
+        "3": "Deinen Katalog füllen und seine Preise aktuell halten, mit deiner Freigabe",
         "ask": "Vorlagennachrichten, die Meta berechnet, fragen immer nach deiner Freigabe"
       },
       "database": {
@@ -15179,7 +15203,11 @@
       "list_videos": "Videos auflisten",
       "get_creator_info": "Post-Optionen ansehen",
       "get_post_status": "Upload-Status ansehen",
-      "upload_draft": "In die Entwürfe senden"
+      "upload_draft": "In die Entwürfe senden",
+      "send_template": "Vorlage senden",
+      "catalog_list": "Katalogprodukte auflisten",
+      "catalog_save": "Katalogprodukte speichern",
+      "catalog_remove": "Katalogprodukte entfernen"
     }
   },
   "toolReview": {

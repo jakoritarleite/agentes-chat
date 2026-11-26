@@ -22,12 +22,14 @@ import {
 } from "../connections";
 import { exposedToolName } from "../mcp";
 import { auditLabel, personalTool, usableConnections } from "../personal";
+import { PRODUCT_PICTURE_TYPES } from "./media";
 import { NATIVE_SERVICES } from "./services";
 import { ingestTelegramUpdates, pollTelegram, type TgUpdate } from "./telegram";
 import { type NativeCall, NativeError } from "./types";
 import {
   fetchWhatsAppPicture,
   ingestWhatsApp,
+  learnWhatsAppCatalog,
   pauseForPersonReply,
   type WaPayload,
   type WhatsAppHeard,
@@ -66,6 +68,8 @@ export function createNativeConnectorToolSource(
     monthlyCaps?: Record<string, number>;
     /** Links a vendor fetches a Drive file from (`connectorMediaLinks`); none: no file goes by link. */
     media?: (orgId: string, artifactId: string) => Promise<string | null>;
+    /** Lasting links to a catalog product's picture (`productPictureLinks`); none: only pictures on the web. */
+    pictures?: (orgId: string, artifactId: string) => string | null;
   },
 ): ToolSource {
   const http = deps.http ?? fetch;
@@ -106,12 +110,13 @@ export function createNativeConnectorToolSource(
             ...(mapped.sensitive && !mapped.askAlways ? { rememberAs: verb } : {}),
             ahead: true,
             ...(tool.external ? { external: true } : {}),
-            describe: (input) => ({
-              title: mapped.title ? fillTitle(mapped.title, input) : `${def.label}: ${verb}`,
-              detail: Object.entries(input)
-                .map(([k, v]) => `${k}=${typeof v === "object" ? JSON.stringify(v) : String(v)}`)
-                .join(" · "),
-            }),
+            describe: (input) =>
+              tool.describe?.(input) ?? {
+                title: mapped.title ? fillTitle(mapped.title, input) : `${def.label}: ${verb}`,
+                detail: Object.entries(input)
+                  .map(([k, v]) => `${k}=${typeof v === "object" ? JSON.stringify(v) : String(v)}`)
+                  .join(" · "),
+              },
             execute: (input, c) => runNative(connection, verb, input, c),
           };
           const held = personalTool(built, connection, run, mapped.scope.endsWith(".read"));
@@ -166,6 +171,16 @@ export function createNativeConnectorToolSource(
         mediaLink: async (id) => {
           await call.file(id);
           return deps.media ? deps.media(ctx.orgId, id) : null;
+        },
+        pictureLink: async (id) => {
+          const file = await call.file(id);
+          if (!PRODUCT_PICTURE_TYPES.has(file.contentType)) {
+            throw new NativeError(
+              "connector.refused",
+              `${file.name} isn't a JPEG, PNG, WebP or GIF picture: a catalog shows only those.`,
+            );
+          }
+          return deps.pictures ? deps.pictures(ctx.orgId, id) : null;
         },
       };
       const out = await tool.run(input, call);
@@ -308,6 +323,7 @@ export async function handleWhatsAppWebhook(
   }
   // A cart's item names come from the business's catalog, read with the number's own token.
   const catalogOf = async (order: Parameters<typeof whatsappCatalogNames>[2]) => {
+    if (order.catalog_id) await learnWhatsAppCatalog(deps.db, connection, order.catalog_id);
     const secret = await openConnectionSecret(deps.keyWrappers, connection).catch(() => null);
     return secret ? whatsappCatalogNames(deps.http ?? fetch, secret, order, deps.log) : null;
   };

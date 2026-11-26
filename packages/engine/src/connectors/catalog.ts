@@ -595,6 +595,14 @@ export const CONNECTOR_CATALOG: Record<string, ConnectorDefinition> = {
         "Answer clients",
         "Answer a client within 24 hours of their last message. A template message, which may start a conversation and is billed by Meta, asks for approval.",
       ),
+      "catalog.read": s(
+        "Read the catalog",
+        "List the products of the number's Meta catalog: names, prices, availability and pictures.",
+      ),
+      "catalog.write": s(
+        "Change the catalog",
+        "Add, change and remove the catalog's products, which clients see at once: every change asks for approval.",
+      ),
     },
     tools: {
       list_chats: { scope: "messages.read", ours: true },
@@ -605,6 +613,20 @@ export const CONNECTOR_CATALOG: Record<string, ConnectorDefinition> = {
         ours: true,
         sensitive: true,
         title: "Send the WhatsApp template {template} to {to}",
+      },
+      catalog_list: { scope: "catalog.read", ours: true },
+      // Their approval cards list each product and what changes (`NativeTool.describe`), over these titles.
+      catalog_save: {
+        scope: "catalog.write",
+        ours: true,
+        sensitive: true,
+        title: "Save products in the WhatsApp catalog",
+      },
+      catalog_remove: {
+        scope: "catalog.write",
+        ours: true,
+        sensitive: true,
+        title: "Remove products from the WhatsApp catalog",
       },
     },
   },

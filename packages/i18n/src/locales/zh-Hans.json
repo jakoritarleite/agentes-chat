@@ -5431,6 +5431,13 @@
       "copy": "复制",
       "copied": "已复制"
     },
+    "catalog": {
+      "title": "目录",
+      "id": "目录 ID",
+      "idHint": "你的客户下单所用的 Meta 目录。商务管理工具中可以看到它的 ID。留空时，会从客户发来的第一个购物车中获取。",
+      "link": "商品链接",
+      "linkHint": "你的网站，或展示你所售商品的页面。Meta 要求每个商品都有链接，除非智能体为某个商品单独提供链接，否则会使用这个链接。"
+    },
     "paused": {
       "short": "智能助手已暂停",
       "no": "智能助手会回复",
@@ -5458,7 +5465,7 @@
       "failed": "未送达：{{error}}"
     },
     "settings": {
-      "open": "有人回复时",
+      "open": "设置",
       "title": "有人在这里或通过电话手动回复客户时",
       "pause": "暂停智能助手",
       "pauseFor": "暂停几个小时",
@@ -8008,6 +8015,22 @@
     "telegram_messages_write": {
       "label": "发送消息",
       "description": "以机器人身份发送、编辑和置顶消息与文件。删除消息、封禁成员和邀请链接需要审批。"
+    },
+    "whatsapp_messages_read": {
+      "label": "读取对话",
+      "description": "列出该号码的对话，并读取客户写的内容。"
+    },
+    "whatsapp_messages_write": {
+      "label": "回复客户",
+      "description": "在客户最后一条消息后的 24 小时内回复客户。可以发起对话且由 Meta 收费的模板消息需要批准。"
+    },
+    "whatsapp_catalog_read": {
+      "label": "读取目录",
+      "description": "列出该号码 Meta 目录中的商品，包括名称、价格、库存状态和图片。"
+    },
+    "whatsapp_catalog_write": {
+      "label": "更改目录",
+      "description": "添加、更改和移除目录中的商品，客户会立即看到，因此每次更改都需要批准。"
     },
     "x_posts_read": {
       "label": "读取帖子",
@@ -13649,6 +13672,7 @@
       "whatsapp_own": {
         "1": "读取客户发到你号码的消息",
         "2": "在客户最后一条消息后的 24 小时内回复客户",
+        "3": "在你批准后，填写你的目录并保持价格最新",
         "ask": "由 Meta 收费的模板消息始终需要你的批准"
       },
       "database": {
@@ -14688,7 +14712,11 @@
       "list_videos": "列出视频",
       "get_creator_info": "查看发布选项",
       "get_post_status": "查看上传状态",
-      "upload_draft": "发到草稿"
+      "upload_draft": "发到草稿",
+      "send_template": "发送模板",
+      "catalog_list": "列出目录商品",
+      "catalog_save": "保存目录商品",
+      "catalog_remove": "移除目录商品"
     }
   },
   "toolReview": {

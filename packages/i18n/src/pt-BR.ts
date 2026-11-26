@@ -5982,6 +5982,15 @@ export const ptBR = {
       copy: "Copiar",
       copied: "Copiado",
     },
+    catalog: {
+      title: "Catálogo",
+      id: "ID do catálogo",
+      idHint:
+        "O catálogo da Meta de onde seus clientes pedem. O Gerenciador de Comércio mostra o ID dele. Se ficar vazio, ele é descoberto no primeiro carrinho que um cliente enviar.",
+      link: "Link dos produtos",
+      linkHint:
+        "Seu site, ou a página que mostra o que você vende. A Meta pede um link em cada produto, e os agentes usam este, a não ser que deem a um produto o link dele.",
+    },
     paused: {
       short: "Agente pausado",
       no: "O agente responde",
@@ -6009,7 +6018,7 @@ export const ptBR = {
       failed: "Não entregue: {{error}}",
     },
     settings: {
-      open: "Quando alguém responde",
+      open: "Configurações",
       title: "Quando alguém responde um cliente à mão, aqui ou no celular",
       pause: "Pausar o agente",
       pauseFor: "Pausar por algumas horas",
@@ -8787,6 +8796,24 @@ export const ptBR = {
       label: "Enviar mensagens",
       description:
         "Enviar, editar e fixar mensagens e arquivos como o bot. Apagar mensagens, banir pessoas e links de convite pedem aprovação.",
+    },
+    whatsapp_messages_read: {
+      label: "Ler conversas",
+      description: "Listar as conversas do número e ler o que os clientes escreveram.",
+    },
+    whatsapp_messages_write: {
+      label: "Responder clientes",
+      description:
+        "Responder um cliente até 24 horas depois da última mensagem dele. Uma mensagem de modelo, que pode iniciar uma conversa e é cobrada pela Meta, pede aprovação.",
+    },
+    whatsapp_catalog_read: {
+      label: "Ler o catálogo",
+      description: "Listar os produtos do catálogo da Meta do número: nomes, preços, disponibilidade e fotos.",
+    },
+    whatsapp_catalog_write: {
+      label: "Alterar o catálogo",
+      description:
+        "Adicionar, alterar e remover os produtos do catálogo, que os clientes veem na hora: toda alteração pede aprovação.",
     },
     x_posts_read: {
       label: "Ler posts",
@@ -14553,6 +14580,7 @@ export const ptBR = {
       whatsapp_own: {
         "1": "Ler o que os clientes escrevem para o seu número",
         "2": "Responder clientes até 24 horas depois da última mensagem deles",
+        "3": "Preencher seu catálogo e manter os preços em dia, com a sua aprovação",
         ask: "Mensagens de modelo, cobradas pela Meta, sempre pedem sua aprovação",
       },
       database: { "1": "Ver as tabelas", "2": "Consultar os dados para responder", "3": "Nunca altera nada" },
@@ -15598,6 +15626,10 @@ export const ptBR = {
       get_creator_info: "Ver opções de postagem",
       get_post_status: "Ver status do envio",
       upload_draft: "Enviar aos rascunhos",
+      send_template: "Enviar modelo",
+      catalog_list: "Listar produtos do catálogo",
+      catalog_save: "Salvar produtos no catálogo",
+      catalog_remove: "Remover produtos do catálogo",
     },
   },
   toolReview: {

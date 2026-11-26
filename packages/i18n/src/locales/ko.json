@@ -5427,6 +5427,13 @@
       "copy": "복사",
       "copied": "복사됨"
     },
+    "catalog": {
+      "title": "카탈로그",
+      "id": "카탈로그 ID",
+      "idHint": "고객이 주문하는 Meta 카탈로그예요. ID는 커머스 관리자에서 볼 수 있어요. 비워 두면 고객이 처음 보낸 장바구니에서 가져와요.",
+      "link": "상품 링크",
+      "linkHint": "내 사이트 또는 판매하는 상품을 보여 주는 페이지예요. Meta는 모든 상품에 링크를 요구하고, 에이전트는 상품에 따로 링크를 주지 않는 한 이 링크를 써요."
+    },
     "paused": {
       "short": "에이전트 일시 중지됨",
       "no": "에이전트가 응답합니다",
@@ -5454,7 +5461,7 @@
       "failed": "전달되지 않음: {{error}}"
     },
     "settings": {
-      "open": "누군가 답장할 때",
+      "open": "설정",
       "title": "누군가 고객에게 여기서 또는 전화로 직접 답장할 때",
       "pause": "에이전트 일시 중지",
       "pauseFor": "몇 시간 동안 일시 중지",
@@ -7968,6 +7975,22 @@
     "telegram_messages_write": {
       "label": "메시지 보내기",
       "description": "봇으로 메시지와 파일을 보내고, 수정하고, 고정합니다. 메시지 삭제, 사용자 차단, 초대 링크는 승인을 요청합니다."
+    },
+    "whatsapp_messages_read": {
+      "label": "대화 읽기",
+      "description": "번호의 대화 목록을 보고 고객이 쓴 내용을 읽어요."
+    },
+    "whatsapp_messages_write": {
+      "label": "고객에게 답장",
+      "description": "고객의 마지막 메시지 후 24시간 이내에 답장해요. 대화를 시작할 수 있고 Meta가 요금을 부과하는 템플릿 메시지는 승인을 요청해요."
+    },
+    "whatsapp_catalog_read": {
+      "label": "카탈로그 읽기",
+      "description": "번호의 Meta 카탈로그 상품을 이름, 가격, 재고 상태, 사진과 함께 봐요."
+    },
+    "whatsapp_catalog_write": {
+      "label": "카탈로그 변경",
+      "description": "카탈로그 상품을 추가, 변경, 삭제해요. 고객에게 바로 보이므로 변경할 때마다 승인을 요청해요."
     },
     "x_posts_read": {
       "label": "게시물 읽기",
@@ -13574,6 +13597,7 @@
       "whatsapp_own": {
         "1": "고객이 내 번호로 보낸 메시지 읽기",
         "2": "고객의 마지막 메시지 후 24시간 이내에 답장하기",
+        "3": "승인을 받아 카탈로그를 채우고 가격을 최신으로 유지하기",
         "ask": "Meta가 요금을 부과하는 템플릿 메시지는 항상 승인을 요청합니다"
       },
       "database": {
@@ -14613,7 +14637,11 @@
       "list_videos": "동영상 목록",
       "get_creator_info": "게시 옵션 보기",
       "get_post_status": "업로드 상태 보기",
-      "upload_draft": "임시 보관함에 보내기"
+      "upload_draft": "임시 보관함에 보내기",
+      "send_template": "템플릿 보내기",
+      "catalog_list": "카탈로그 상품 목록 보기",
+      "catalog_save": "카탈로그 상품 저장",
+      "catalog_remove": "카탈로그 상품 삭제"
     }
   },
   "toolReview": {

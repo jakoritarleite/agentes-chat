@@ -13843,6 +13843,21 @@
   "whatsapp.sendKey.copied": {
     "value": "Copied"
   },
+  "whatsapp.catalog.title": {
+    "value": "Catalog"
+  },
+  "whatsapp.catalog.id": {
+    "value": "Catalog ID"
+  },
+  "whatsapp.catalog.idHint": {
+    "value": "The Meta catalog your clients order from. Commerce Manager shows its ID. Left empty, it is learned from the first cart a client sends."
+  },
+  "whatsapp.catalog.link": {
+    "value": "Product link"
+  },
+  "whatsapp.catalog.linkHint": {
+    "value": "Your site, or the page that lists what you sell. Meta asks every product for a link, and agents use this one unless they give a product its own."
+  },
   "whatsapp.paused.short": {
     "value": "Agent paused"
   },
@@ -13898,7 +13913,7 @@
     "value": "Not delivered: {{error}}"
   },
   "whatsapp.settings.open": {
-    "value": "When someone answers"
+    "value": "Settings"
   },
   "whatsapp.settings.title": {
     "value": "When someone answers a client by hand, here or on the phone"
@@ -20018,6 +20033,30 @@
   },
   "scopes.telegram_messages_write.description": {
     "value": "Send, edit and pin messages and files as the bot. Deleting messages, banning people and invite links ask for approval."
+  },
+  "scopes.whatsapp_messages_read.label": {
+    "value": "Read conversations"
+  },
+  "scopes.whatsapp_messages_read.description": {
+    "value": "List the number's conversations and read what clients wrote."
+  },
+  "scopes.whatsapp_messages_write.label": {
+    "value": "Answer clients"
+  },
+  "scopes.whatsapp_messages_write.description": {
+    "value": "Answer a client within 24 hours of their last message. A template message, which may start a conversation and is billed by Meta, asks for approval."
+  },
+  "scopes.whatsapp_catalog_read.label": {
+    "value": "Read the catalog"
+  },
+  "scopes.whatsapp_catalog_read.description": {
+    "value": "List the products of the number's Meta catalog: names, prices, availability and pictures."
+  },
+  "scopes.whatsapp_catalog_write.label": {
+    "value": "Change the catalog"
+  },
+  "scopes.whatsapp_catalog_write.description": {
+    "value": "Add, change and remove the catalog's products, which clients see at once: every change asks for approval."
   },
   "scopes.x_posts_read.label": {
     "value": "Read posts"
@@ -34195,6 +34234,9 @@
   "connectors.can.whatsapp_own.2": {
     "value": "Answer clients within 24 hours of their last message"
   },
+  "connectors.can.whatsapp_own.3": {
+    "value": "Fill your catalog and keep its prices current, with your approval"
+  },
   "connectors.can.whatsapp_own.ask": {
     "value": "Template messages, which Meta bills, always ask for your approval"
   },
@@ -37242,6 +37284,18 @@
   },
   "toolNames.label.upload_draft": {
     "value": "Send to drafts"
+  },
+  "toolNames.label.send_template": {
+    "value": "Send template"
+  },
+  "toolNames.label.catalog_list": {
+    "value": "List catalog products"
+  },
+  "toolNames.label.catalog_save": {
+    "value": "Save catalog products"
+  },
+  "toolNames.label.catalog_remove": {
+    "value": "Remove catalog products"
   },
   "toolReview.title": {
     "value": "Review what the agent can do on its own"

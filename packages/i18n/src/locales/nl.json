@@ -5660,6 +5660,13 @@
       "copy": "Kopiëren",
       "copied": "Gekopieerd"
     },
+    "catalog": {
+      "title": "Catalogus",
+      "id": "Catalogus-ID",
+      "idHint": "De Meta-catalogus waaruit je klanten bestellen. Commerce Manager toont de ID. Laat je het leeg, dan wordt hij overgenomen uit het eerste winkelmandje dat een klant stuurt.",
+      "link": "Productlink",
+      "linkHint": "Je site, of de pagina met wat je verkoopt. Meta vraagt bij elk product een link, en agents gebruiken deze, tenzij ze een product een eigen link geven."
+    },
     "paused": {
       "short": "Agent gepauzeerd",
       "no": "De agent antwoordt",
@@ -5687,7 +5694,7 @@
       "failed": "Niet bezorgd: {{error}}"
     },
     "settings": {
-      "open": "Wanneer iemand antwoordt",
+      "open": "Instellingen",
       "title": "Wanneer iemand een klant handmatig antwoordt, hier of aan de telefoon",
       "pause": "Agent pauzeren",
       "pauseFor": "Een paar uur pauzeren",
@@ -8316,6 +8323,22 @@
     "telegram_messages_write": {
       "label": "Berichten sturen",
       "description": "Berichten en bestanden als de bot sturen, bewerken en vastzetten. Berichten verwijderen, mensen verbannen en uitnodigingslinks vragen om goedkeuring."
+    },
+    "whatsapp_messages_read": {
+      "label": "Gesprekken lezen",
+      "description": "De gesprekken van het nummer weergeven en lezen wat klanten schreven."
+    },
+    "whatsapp_messages_write": {
+      "label": "Klanten antwoorden",
+      "description": "Een klant antwoorden tot 24 uur na zijn laatste bericht. Een sjabloonbericht, dat een gesprek kan beginnen en dat Meta in rekening brengt, vraagt om goedkeuring."
+    },
+    "whatsapp_catalog_read": {
+      "label": "Catalogus lezen",
+      "description": "De producten van de Meta-catalogus van het nummer weergeven: namen, prijzen, beschikbaarheid en afbeeldingen."
+    },
+    "whatsapp_catalog_write": {
+      "label": "Catalogus wijzigen",
+      "description": "Producten van de catalogus toevoegen, wijzigen en verwijderen, die klanten meteen zien. Elke wijziging vraagt om goedkeuring."
     },
     "x_posts_read": {
       "label": "Posts lezen",
@@ -14203,6 +14226,7 @@
       "whatsapp_own": {
         "1": "Lezen wat klanten naar je nummer schrijven",
         "2": "Klanten antwoorden tot 24 uur na hun laatste bericht",
+        "3": "Je catalogus vullen en de prijzen actueel houden, met je goedkeuring",
         "ask": "Sjabloonberichten, die Meta in rekening brengt, vragen altijd om je goedkeuring"
       },
       "database": {
@@ -15247,7 +15271,11 @@
       "list_videos": "Video's tonen",
       "get_creator_info": "Postopties bekijken",
       "get_post_status": "Uploadstatus bekijken",
-      "upload_draft": "Naar concepten sturen"
+      "upload_draft": "Naar concepten sturen",
+      "send_template": "Sjabloon sturen",
+      "catalog_list": "Catalogusproducten weergeven",
+      "catalog_save": "Catalogusproducten opslaan",
+      "catalog_remove": "Catalogusproducten verwijderen"
     }
   },
   "toolReview": {

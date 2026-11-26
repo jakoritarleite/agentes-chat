@@ -342,6 +342,13 @@
   max-width: 12em;
 }
 
+.wa__catalog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+}
+
 .wa__sendkey {
   display: flex;
   flex-direction: column;

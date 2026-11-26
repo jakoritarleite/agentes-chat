@@ -5,6 +5,8 @@ import { type ConnectorConnection, type ConnectorDeps, openConnectionSecret } fr
 import type { NativeApp } from "./connectors/native/types";
 import { NativeError } from "./connectors/native/types";
 import {
+  CATALOG_ID,
+  checkWhatsAppCatalog,
   conversationByNumber,
   DEFAULT_WHATSAPP_SETTINGS,
   ON_PERSON_REPLY,
@@ -18,6 +20,7 @@ import {
   whatsappSettingsOf,
   windowOpen,
 } from "./connectors/native/whatsapp";
+import { webAddress } from "./connectors/native/whatsapp-catalog";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishListChanged } from "./events";
 import { can, requirePermission } from "./organizations";
@@ -314,12 +317,16 @@ export async function markWhatsAppRead(
   if (updated.length > 0) await publishListChanged(deps.pubsub, orgId, "whatsapp");
 }
 
-/** What a person's answer does to the agent on the number (who manages connectors). */
+/**
+ * What a person's answer does to the agent on the number, and the catalog it sells from (who manages connectors). A
+ * catalog's id is checked with Meta when it changes: the number's token reads it, and it is an e-commerce catalog.
+ * Left out: kept; null or empty: cleared.
+ */
 export async function updateWhatsAppSettings(
-  deps: Pick<WhatsAppInboxDeps, "db" | "pubsub">,
+  deps: WhatsAppInboxDeps,
   actorId: string,
   orgId: string,
-  input: { onPersonReply: OnPersonReply; pauseHours?: number },
+  input: { onPersonReply: OnPersonReply; pauseHours?: number; catalogId?: string | null; productLink?: string | null },
 ) {
   await requirePermission(deps.db, actorId, orgId, "manage_connectors");
   if (!ON_PERSON_REPLY.includes(input.onPersonReply)) throw new ValidationError("Unknown setting");
@@ -327,13 +334,30 @@ export async function updateWhatsAppSettings(
   if (pauseHours < 1 || pauseHours > 168) throw new ValidationError("A pause lasts 1 to 168 hours");
   const connection = await whatsappConnectionOf(deps.db, orgId);
   if (!connection) throw new NotFoundError("No WhatsApp number is connected");
+  const current = await whatsappSettingsOf(deps.db, connection.id);
+  const catalogId = input.catalogId === undefined ? current.catalogId : input.catalogId?.trim() || null;
+  if (catalogId !== null && !CATALOG_ID.test(catalogId)) {
+    throw new ValidationError("A catalog's id is its digits, as Commerce Manager shows it");
+  }
+  if (catalogId !== null && catalogId !== current.catalogId) {
+    const secret = await openConnectionSecret(deps.keyWrappers, connection);
+    if (!secret) throw new ValidationError("The WhatsApp number needs reconnecting in Connectors", "connector.gone");
+    try {
+      await checkWhatsAppCatalog(deps.http ?? fetch, secret, catalogId);
+    } catch (error) {
+      if (error instanceof NativeError) throw new ValidationError(error.message, error.code);
+      throw error;
+    }
+  }
+  const productLink = input.productLink === undefined ? current.productLink : input.productLink?.trim() || null;
+  if (productLink !== null && !webAddress(productLink)) {
+    throw new ValidationError("The product link is a web address (https://…)");
+  }
+  const values = { onPersonReply: input.onPersonReply, pauseHours, catalogId, productLink };
   await deps.db
     .insert(whatsappSettings)
-    .values({ connectionId: connection.id, orgId, onPersonReply: input.onPersonReply, pauseHours })
-    .onConflictDoUpdate({
-      target: whatsappSettings.connectionId,
-      set: { onPersonReply: input.onPersonReply, pauseHours, updatedAt: new Date() },
-    });
+    .values({ connectionId: connection.id, orgId, ...values })
+    .onConflictDoUpdate({ target: whatsappSettings.connectionId, set: { ...values, updatedAt: new Date() } });
   await publishListChanged(deps.pubsub, orgId, "whatsapp");
   return whatsappSettingsOf(deps.db, connection.id);
 }

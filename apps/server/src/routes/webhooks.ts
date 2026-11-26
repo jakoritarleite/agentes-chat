@@ -15,6 +15,7 @@ import {
   handleWhatsAppWebhook,
   NotFoundError,
   openConnectorMedia,
+  openProductPicture,
   receiveRoutineHook,
   sendWhatsAppWithKey,
   setWebhookSecret,
@@ -103,6 +104,20 @@ export function registerWebhookReceiver(api: OpenAPIHono, deps: AppDeps) {
     return storedResponse(file, c.req.header("range"), {
       "content-type": file.contentType,
       "cache-control": "private, max-age=3600",
+      "x-content-type-options": "nosniff",
+    });
+  });
+  // A picture a WhatsApp catalog's product shows (ADR 0243 §13): signed for that one file, good while it is in the
+  // Drive, since Meta fetches it again long after the product is saved. Only the picture types Meta takes.
+  api.get("/product-pictures/:token", async (c) => {
+    const files = deps.extras?.artifacts;
+    if (!files) return c.json({ error: "not found" }, 404);
+    const file = await openProductPicture({ ...files, secret: deps.config.AGENTES_SECRET }, c.req.param("token"));
+    if (!file) return c.json({ error: "not found" }, 404);
+    return storedResponse(file, c.req.header("range"), {
+      "content-type": file.contentType,
+      "cache-control": "public, max-age=3600",
+      "content-security-policy": "default-src 'none'",
       "x-content-type-options": "nosniff",
     });
   });

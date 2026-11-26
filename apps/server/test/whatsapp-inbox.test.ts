@@ -71,7 +71,7 @@ test("the list shows the number and the client's unread question; a person's ans
   const w = await world();
   const list = (await (await w.api("")).json()) as Inbox;
   expect(list.number).toMatchObject({ label: "Prosa (+55 35 99999-0000)", canManage: true });
-  expect(list.number.settings).toEqual({ onPersonReply: "pause", pauseHours: 12 });
+  expect(list.number.settings).toEqual({ onPersonReply: "pause", pauseHours: 12, catalogId: null, productLink: null });
   expect(list.conversations).toMatchObject([
     {
       id: w.conversationId,
@@ -110,7 +110,7 @@ test("the list shows the number and the client's unread question; a person's ans
 test("settings change what an answer does; a conversation of another workspace is nobody's here", async () => {
   const w = await world();
   const saved = await w.api("/settings", { method: "PUT", json: { onPersonReply: "keep" } });
-  expect(await saved.json()).toEqual({ onPersonReply: "keep", pauseHours: 12 });
+  expect(await saved.json()).toEqual({ onPersonReply: "keep", pauseHours: 12, catalogId: null, productLink: null });
   await w.api(`/conversations/${w.conversationId}/messages`, { json: { text: "Oi!" } });
   expect(((await (await w.api("")).json()) as Inbox).conversations[0]?.agentPaused).toBeNull();
   expect(

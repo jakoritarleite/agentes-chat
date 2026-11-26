@@ -4012,7 +4012,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       },
       updateSettings: async (orgId, settings) => {
         log("whatsapp.settings", orgId, settings);
-        return { pauseHours: 12, ...settings };
+        return { pauseHours: 12, catalogId: null, productLink: null, ...settings };
       },
     },
     dms: {

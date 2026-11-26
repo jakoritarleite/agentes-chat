@@ -2472,6 +2472,13 @@
       "when": 1795661012822,
       "tag": "0357_whatsapp_media",
       "breakpoints": true
+    },
+    {
+      "idx": 355,
+      "version": "7",
+      "when": 1795665825463,
+      "tag": "0358_whatsapp_catalog",
+      "breakpoints": true
     }
   ]
 }

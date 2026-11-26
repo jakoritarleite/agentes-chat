@@ -34,8 +34,27 @@ const Pause = z
   .nullable()
   .openapi({ description: "Null: the agent answers this client." });
 const Settings = z
-  .object({ onPersonReply: z.enum(ON_PERSON_REPLY as [string, ...string[]]), pauseHours: z.number().int() })
+  .object({
+    onPersonReply: z.enum(ON_PERSON_REPLY as [string, ...string[]]),
+    pauseHours: z.number().int(),
+    catalogId: z.string().nullable().openapi({
+      description:
+        "The Meta catalog the number sells from, which the agents' catalog tools change: set here, or learned from the first cart. Null: unknown.",
+    }),
+    productLink: z
+      .string()
+      .nullable()
+      .openapi({ description: "The page a new catalog product links to, unless the agent gives it its own." }),
+  })
   .openapi("WhatsAppSettings");
+const SettingsChange = z.object({
+  onPersonReply: Settings.shape.onPersonReply,
+  pauseHours: z.number().int().optional(),
+  catalogId: z.string().max(40).nullable().optional().openapi({
+    description: "Checked with Meta when it changes: the number reads it, and it is an e-commerce catalog.",
+  }),
+  productLink: z.string().max(2000).nullable().optional(),
+});
 const ConversationParams = OrgParams.extend({ conversationId: z.uuid() });
 const MessageParams = OrgParams.extend({ messageId: z.uuid() });
 
@@ -262,8 +281,9 @@ export function whatsappRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/whatsapp/settings",
       tags,
       security,
-      summary: "What a person's answer does to the agent (who manages connectors)",
-      request: { params: OrgParams, body: body(Settings.partial({ pauseHours: true })) },
+      summary:
+        "What a person's answer does to the agent, and the catalog the number sells from (who manages connectors)",
+      request: { params: OrgParams, body: body(SettingsChange) },
       responses: { 200: json(Settings), ...errors },
     }),
     async (c) => {
@@ -272,6 +292,8 @@ export function whatsappRoutes(deps: AppDeps) {
       const settings = await updateWhatsAppSettings(inbox, c.get("user").id, orgId, {
         onPersonReply: input.onPersonReply as (typeof ON_PERSON_REPLY)[number],
         pauseHours: input.pauseHours,
+        catalogId: input.catalogId,
+        productLink: input.productLink,
       });
       return c.json(settings, 200);
     },

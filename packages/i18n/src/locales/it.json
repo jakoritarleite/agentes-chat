@@ -5855,6 +5855,13 @@
       "copy": "Copia",
       "copied": "Copiato"
     },
+    "catalog": {
+      "title": "Catalogo",
+      "id": "ID del catalogo",
+      "idHint": "Il catalogo Meta da cui ordinano i tuoi clienti. Commerce Manager ne mostra l'ID. Se resta vuoto, viene preso dal primo carrello che un cliente invia.",
+      "link": "Link dei prodotti",
+      "linkHint": "Il tuo sito, o la pagina che mostra ciò che vendi. Meta chiede un link per ogni prodotto, e gli agenti usano questo a meno che non diano a un prodotto il suo."
+    },
     "paused": {
       "short": "Agente in pausa",
       "no": "L'agente risponde",
@@ -5882,7 +5889,7 @@
       "failed": "Non consegnato: {{error}}"
     },
     "settings": {
-      "open": "Quando qualcuno risponde",
+      "open": "Impostazioni",
       "title": "Quando qualcuno risponde a un cliente a mano, qui o al telefono",
       "pause": "Metti in pausa l'agente",
       "pauseFor": "Metti in pausa per alcune ore",
@@ -8579,6 +8586,22 @@
     "telegram_messages_write": {
       "label": "Inviare messaggi",
       "description": "Inviare, modificare e fissare messaggi e file come bot. Eliminare messaggi, bannare persone e i link di invito chiedono l'approvazione."
+    },
+    "whatsapp_messages_read": {
+      "label": "Leggere le conversazioni",
+      "description": "Elencare le conversazioni del numero e leggere ciò che hanno scritto i clienti."
+    },
+    "whatsapp_messages_write": {
+      "label": "Rispondere ai clienti",
+      "description": "Rispondere a un cliente entro 24 ore dal suo ultimo messaggio. Un messaggio modello, che può avviare una conversazione ed è addebitato da Meta, chiede l'approvazione."
+    },
+    "whatsapp_catalog_read": {
+      "label": "Leggere il catalogo",
+      "description": "Elencare i prodotti del catalogo Meta del numero: nomi, prezzi, disponibilità e immagini."
+    },
+    "whatsapp_catalog_write": {
+      "label": "Modificare il catalogo",
+      "description": "Aggiungere, modificare e rimuovere i prodotti del catalogo, che i clienti vedono subito. Ogni modifica chiede l'approvazione."
     },
     "x_posts_read": {
       "label": "Leggere i post",
@@ -14670,6 +14693,7 @@
       "whatsapp_own": {
         "1": "Leggere ciò che i clienti scrivono al tuo numero",
         "2": "Rispondere ai clienti entro 24 ore dal loro ultimo messaggio",
+        "3": "Riempire il tuo catalogo e tenerne aggiornati i prezzi, con la tua approvazione",
         "ask": "I messaggi modello, addebitati da Meta, chiedono sempre la tua approvazione"
       },
       "database": {
@@ -15719,7 +15743,11 @@
       "list_videos": "Elencare i video",
       "get_creator_info": "Vedere le opzioni di pubblicazione",
       "get_post_status": "Vedere lo stato del caricamento",
-      "upload_draft": "Inviare alle bozze"
+      "upload_draft": "Inviare alle bozze",
+      "send_template": "Invia modello",
+      "catalog_list": "Elenca i prodotti del catalogo",
+      "catalog_save": "Salva prodotti nel catalogo",
+      "catalog_remove": "Rimuovi prodotti dal catalogo"
     }
   },
   "toolReview": {

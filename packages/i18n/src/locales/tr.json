@@ -5634,6 +5634,13 @@
       "copy": "Kopyala",
       "copied": "Kopyalandı"
     },
+    "catalog": {
+      "title": "Katalog",
+      "id": "Katalog kimliği",
+      "idHint": "Müşterilerinizin sipariş verdiği Meta kataloğu. Kimliğini Commerce Manager gösterir. Boş bırakılırsa, bir müşterinin gönderdiği ilk sepetten alınır.",
+      "link": "Ürün bağlantısı",
+      "linkHint": "Siteniz ya da sattıklarınızı gösteren sayfa. Meta her ürün için bir bağlantı ister ve ajanlar, bir ürüne kendi bağlantısını vermedikçe bunu kullanır."
+    },
     "paused": {
       "short": "Ajan duraklatıldı",
       "no": "Ajan yanıtlıyor",
@@ -5661,7 +5668,7 @@
       "failed": "Teslim edilmedi: {{error}}"
     },
     "settings": {
-      "open": "Biri yanıt verdiğinde",
+      "open": "Ayarlar",
       "title": "Biri bir müşteriye burada ya da telefonda elle yanıt verdiğinde",
       "pause": "Ajanı duraklat",
       "pauseFor": "Birkaç saat duraklat",
@@ -8232,6 +8239,22 @@
     "telegram_messages_write": {
       "label": "Mesaj gönderme",
       "description": "Bot olarak mesaj ve dosya gönderir, düzenler ve sabitler. Mesaj silme, kişi yasaklama ve davet bağlantıları onay ister."
+    },
+    "whatsapp_messages_read": {
+      "label": "Konuşmaları okuma",
+      "description": "Numaranın konuşmalarını listeleme ve müşterilerin yazdıklarını okuma."
+    },
+    "whatsapp_messages_write": {
+      "label": "Müşterilere yanıt verme",
+      "description": "Bir müşteriye son mesajından sonraki 24 saat içinde yanıt verme. Konuşma başlatabilen ve Meta'nın ücretlendirdiği şablon mesaj onay ister."
+    },
+    "whatsapp_catalog_read": {
+      "label": "Kataloğu okuma",
+      "description": "Numaranın Meta kataloğundaki ürünleri listeleme: adlar, fiyatlar, stok durumu ve görseller."
+    },
+    "whatsapp_catalog_write": {
+      "label": "Kataloğu değiştirme",
+      "description": "Müşterilerin hemen gördüğü katalog ürünlerini ekleme, değiştirme ve kaldırma. Her değişiklik onay ister."
     },
     "x_posts_read": {
       "label": "Gönderileri okuma",
@@ -14065,6 +14088,7 @@
       "whatsapp_own": {
         "1": "Müşterilerin numaranıza yazdıklarını okuma",
         "2": "Müşterilere son mesajlarından sonraki 24 saat içinde yanıt verme",
+        "3": "Onayınızla kataloğunuzu doldurma ve fiyatlarını güncel tutma",
         "ask": "Meta'nın ücretlendirdiği şablon mesajlar her zaman onayınızı ister"
       },
       "database": {
@@ -15109,7 +15133,11 @@
       "list_videos": "Videoları listele",
       "get_creator_info": "Paylaşım seçeneklerini gör",
       "get_post_status": "Yükleme durumunu gör",
-      "upload_draft": "Taslaklara gönder"
+      "upload_draft": "Taslaklara gönder",
+      "send_template": "Şablon gönder",
+      "catalog_list": "Katalog ürünlerini listele",
+      "catalog_save": "Katalog ürünlerini kaydet",
+      "catalog_remove": "Katalog ürünlerini kaldır"
     }
   },
   "toolReview": {

@@ -4,6 +4,7 @@ import type {
   WhatsAppMessage,
   WhatsAppOnPersonReply,
   WhatsAppPicture,
+  WhatsAppSettings,
 } from "@agenteschat/client";
 import { useWhatsAppAction, useWhatsAppInbox, useWhatsAppThread } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
@@ -19,6 +20,7 @@ import {
   CountBadge,
   DayDivider,
   EmptyState,
+  Field,
   Input,
   Message,
   MessageText,
@@ -150,8 +152,7 @@ export function WhatsAppPage() {
             orgId={org.id}
             connectionId={number.connectionId}
             sendKey={number.sendKey}
-            onPersonReply={number.settings.onPersonReply}
-            pauseHours={number.settings.pauseHours}
+            settings={number.settings}
             onDone={() => setSettingsOpen(false)}
           />
         )}
@@ -509,28 +510,33 @@ function SettingsForm({
   orgId,
   connectionId,
   sendKey,
-  onPersonReply,
-  pauseHours,
+  settings,
   onDone,
 }: {
   orgId: string;
   connectionId: string;
   sendKey: string | null;
-  onPersonReply: WhatsAppOnPersonReply;
-  pauseHours: number;
+  settings: WhatsAppSettings;
   onDone: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const act = useWhatsAppAction(orgId);
-  const [mode, setMode] = useState<WhatsAppOnPersonReply>(onPersonReply);
-  const [hours, setHours] = useState(String(pauseHours));
+  const [mode, setMode] = useState<WhatsAppOnPersonReply>(settings.onPersonReply);
+  const [hours, setHours] = useState(String(settings.pauseHours));
+  const [catalogId, setCatalogId] = useState(settings.catalogId ?? "");
+  const [productLink, setProductLink] = useState(settings.productLink ?? "");
   const save = (e: FormEvent) => {
     e.preventDefault();
     act.mutate(
       {
         type: "settings",
-        settings: { onPersonReply: mode, ...(mode === "pause_for" ? { pauseHours: Number.parseInt(hours, 10) } : {}) },
+        settings: {
+          onPersonReply: mode,
+          ...(mode === "pause_for" ? { pauseHours: Number.parseInt(hours, 10) } : {}),
+          catalogId: catalogId || null,
+          productLink: productLink.trim() || null,
+        },
       },
       { onSuccess: onDone, onError: (error) => toast.show(errorText(t, error, i18n.language), "error") },
     );
@@ -562,6 +568,31 @@ function SettingsForm({
           <span aria-hidden="true">{t("whatsapp.settings.hours")}</span>
         </div>
       )}
+      <div className="wa__catalog">
+        <p className="wa__settings-title">{t("whatsapp.catalog.title")}</p>
+        <Field
+          label={t("whatsapp.catalog.id")}
+          hint={{ name: t("whatsapp.catalog.id"), text: t("whatsapp.catalog.idHint") }}
+        >
+          <Input
+            inputMode="numeric"
+            autoComplete="off"
+            value={catalogId}
+            onChange={(e) => setCatalogId(e.target.value.replace(/\D/g, ""))}
+          />
+        </Field>
+        <Field
+          label={t("whatsapp.catalog.link")}
+          hint={{ name: t("whatsapp.catalog.link"), text: t("whatsapp.catalog.linkHint") }}
+        >
+          <Input
+            type="url"
+            placeholder="https://"
+            value={productLink}
+            onChange={(e) => setProductLink(e.target.value)}
+          />
+        </Field>
+      </div>
       {sendKey && (
         <SendKey address={`${window.location.origin}/api/webhooks/whatsapp/${connectionId}/send`} sendKey={sendKey} />
       )}

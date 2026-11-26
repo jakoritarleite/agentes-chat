@@ -6069,6 +6069,13 @@
       "copy": "Kopiuj",
       "copied": "Skopiowano"
     },
+    "catalog": {
+      "title": "Katalog",
+      "id": "ID katalogu",
+      "idHint": "Katalog Meta, z którego zamawiają Twoi klienci. Jego ID pokazuje Commerce Manager. Jeśli pole zostanie puste, katalog zostanie pobrany z pierwszego koszyka wysłanego przez klienta.",
+      "link": "Link do produktów",
+      "linkHint": "Twoja strona albo strona z tym, co sprzedajesz. Meta wymaga linku przy każdym produkcie, a agenci używają tego, chyba że dadzą produktowi jego własny."
+    },
     "paused": {
       "short": "Agent wstrzymany",
       "no": "Agent odpowiada",
@@ -6096,7 +6103,7 @@
       "failed": "Nie dostarczono: {{error}}"
     },
     "settings": {
-      "open": "Kiedy ktoś odpowie",
+      "open": "Ustawienia",
       "title": "Kiedy ktoś odpowie klientowi ręcznie, tutaj lub przez telefon",
       "pause": "Wstrzymaj agenta",
       "pauseFor": "Wstrzymaj na kilka godzin",
@@ -8840,6 +8847,22 @@
     "telegram_messages_write": {
       "label": "Wysyłanie wiadomości",
       "description": "Wysyłanie, edytowanie i przypinanie wiadomości i plików jako bot. Usuwanie wiadomości, banowanie osób i linki zaproszeń wymagają zatwierdzenia."
+    },
+    "whatsapp_messages_read": {
+      "label": "Czytanie rozmów",
+      "description": "Wyświetlanie rozmów numeru i czytanie, co napisali klienci."
+    },
+    "whatsapp_messages_write": {
+      "label": "Odpowiadanie klientom",
+      "description": "Odpowiadanie klientowi do 24 godzin po jego ostatniej wiadomości. Wiadomość z szablonu, która może rozpocząć rozmowę i za którą płaci się Meta, wymaga zgody."
+    },
+    "whatsapp_catalog_read": {
+      "label": "Czytanie katalogu",
+      "description": "Wyświetlanie produktów katalogu Meta numeru: nazwy, ceny, dostępność i zdjęcia."
+    },
+    "whatsapp_catalog_write": {
+      "label": "Zmiana katalogu",
+      "description": "Dodawanie, zmienianie i usuwanie produktów katalogu, które klienci widzą od razu. Każda zmiana wymaga zgody."
     },
     "x_posts_read": {
       "label": "Czytanie postów",
@@ -15170,6 +15193,7 @@
       "whatsapp_own": {
         "1": "Czytanie tego, co klienci piszą na Twój numer",
         "2": "Odpowiadanie klientom do 24 godzin od ich ostatniej wiadomości",
+        "3": "Wypełniać Twój katalog i aktualizować jego ceny, za Twoją zgodą",
         "ask": "Wiadomości z szablonu, za które płaci się Meta, zawsze wymagają Twojej zgody"
       },
       "database": {
@@ -16224,7 +16248,11 @@
       "list_videos": "Lista filmów",
       "get_creator_info": "Pokaż opcje publikacji",
       "get_post_status": "Pokaż stan przesyłania",
-      "upload_draft": "Wyślij do wersji roboczych"
+      "upload_draft": "Wyślij do wersji roboczych",
+      "send_template": "Wyślij szablon",
+      "catalog_list": "Wyświetl produkty katalogu",
+      "catalog_save": "Zapisz produkty w katalogu",
+      "catalog_remove": "Usuń produkty z katalogu"
     }
   },
   "toolReview": {

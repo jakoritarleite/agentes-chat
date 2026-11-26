@@ -6131,6 +6131,15 @@ export const en = {
       copy: "Copy",
       copied: "Copied",
     },
+    catalog: {
+      title: "Catalog",
+      id: "Catalog ID",
+      idHint:
+        "The Meta catalog your clients order from. Commerce Manager shows its ID. Left empty, it is learned from the first cart a client sends.",
+      link: "Product link",
+      linkHint:
+        "Your site, or the page that lists what you sell. Meta asks every product for a link, and agents use this one unless they give a product its own.",
+    },
     paused: {
       short: "Agent paused",
       no: "The agent answers",
@@ -6158,7 +6167,7 @@ export const en = {
       failed: "Not delivered: {{error}}",
     },
     settings: {
-      open: "When someone answers",
+      open: "Settings",
       title: "When someone answers a client by hand, here or on the phone",
       pause: "Pause the agent",
       pauseFor: "Pause for some hours",
@@ -8837,6 +8846,24 @@ export const en = {
       label: "Send messages",
       description:
         "Send, edit and pin messages and files as the bot. Deleting messages, banning people and invite links ask for approval.",
+    },
+    whatsapp_messages_read: {
+      label: "Read conversations",
+      description: "List the number's conversations and read what clients wrote.",
+    },
+    whatsapp_messages_write: {
+      label: "Answer clients",
+      description:
+        "Answer a client within 24 hours of their last message. A template message, which may start a conversation and is billed by Meta, asks for approval.",
+    },
+    whatsapp_catalog_read: {
+      label: "Read the catalog",
+      description: "List the products of the number's Meta catalog: names, prices, availability and pictures.",
+    },
+    whatsapp_catalog_write: {
+      label: "Change the catalog",
+      description:
+        "Add, change and remove the catalog's products, which clients see at once: every change asks for approval.",
     },
     x_posts_read: {
       label: "Read posts",
@@ -14535,6 +14562,7 @@ export const en = {
       whatsapp_own: {
         "1": "Read what clients write to your number",
         "2": "Answer clients within 24 hours of their last message",
+        "3": "Fill your catalog and keep its prices current, with your approval",
         ask: "Template messages, which Meta bills, always ask for your approval",
       },
       database: { "1": "See the tables", "2": "Query the data to answer", "3": "Never changes anything" },
@@ -15614,6 +15642,10 @@ export const en = {
       get_creator_info: "See posting options",
       get_post_status: "See upload status",
       upload_draft: "Send to drafts",
+      send_template: "Send template",
+      catalog_list: "List catalog products",
+      catalog_save: "Save catalog products",
+      catalog_remove: "Remove catalog products",
     },
   },
   toolReview: {

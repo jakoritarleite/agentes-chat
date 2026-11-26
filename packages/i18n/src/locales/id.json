@@ -5449,6 +5449,13 @@
       "copy": "Salin",
       "copied": "Disalin"
     },
+    "catalog": {
+      "title": "Katalog",
+      "id": "ID katalog",
+      "idHint": "Katalog Meta tempat klien Anda memesan. Commerce Manager menampilkan ID-nya. Jika dikosongkan, katalog diambil dari keranjang pertama yang dikirim klien.",
+      "link": "Tautan produk",
+      "linkHint": "Situs Anda, atau halaman yang menampilkan apa yang Anda jual. Meta meminta tautan di setiap produk, dan agen memakai tautan ini kecuali mereka memberi produk tautannya sendiri."
+    },
     "paused": {
       "short": "Agen dijeda",
       "no": "Agen membalas",
@@ -5476,7 +5483,7 @@
       "failed": "Tidak tersampaikan: {{error}}"
     },
     "settings": {
-      "open": "Saat seseorang membalas",
+      "open": "Pengaturan",
       "title": "Saat seseorang membalas klien secara manual, di sini atau lewat telepon",
       "pause": "Jeda agen",
       "pauseFor": "Jeda beberapa jam",
@@ -8004,6 +8011,22 @@
     "telegram_messages_write": {
       "label": "Kirim pesan",
       "description": "Kirim, ubah, dan sematkan pesan dan file sebagai bot. Menghapus pesan, memblokir orang, dan tautan undangan meminta persetujuan."
+    },
+    "whatsapp_messages_read": {
+      "label": "Baca percakapan",
+      "description": "Menampilkan percakapan nomor ini dan membaca apa yang ditulis klien."
+    },
+    "whatsapp_messages_write": {
+      "label": "Balas klien",
+      "description": "Membalas klien hingga 24 jam setelah pesan terakhir mereka. Pesan templat, yang dapat memulai percakapan dan ditagih oleh Meta, meminta persetujuan."
+    },
+    "whatsapp_catalog_read": {
+      "label": "Baca katalog",
+      "description": "Menampilkan produk katalog Meta nomor ini: nama, harga, ketersediaan, dan gambar."
+    },
+    "whatsapp_catalog_write": {
+      "label": "Ubah katalog",
+      "description": "Menambah, mengubah, dan menghapus produk katalog, yang langsung dilihat klien. Setiap perubahan meminta persetujuan."
     },
     "x_posts_read": {
       "label": "Baca postingan",
@@ -13639,6 +13662,7 @@
       "whatsapp_own": {
         "1": "Membaca apa yang ditulis klien ke nomor Anda",
         "2": "Membalas klien hingga 24 jam setelah pesan terakhir mereka",
+        "3": "Mengisi katalog Anda dan menjaga harganya tetap terbaru, dengan persetujuan Anda",
         "ask": "Pesan templat, yang ditagih oleh Meta, selalu meminta persetujuan Anda"
       },
       "database": {
@@ -14678,7 +14702,11 @@
       "list_videos": "Daftar video",
       "get_creator_info": "Lihat opsi posting",
       "get_post_status": "Lihat status unggahan",
-      "upload_draft": "Kirim ke draf"
+      "upload_draft": "Kirim ke draf",
+      "send_template": "Kirim templat",
+      "catalog_list": "Daftar produk katalog",
+      "catalog_save": "Simpan produk katalog",
+      "catalog_remove": "Hapus produk katalog"
     }
   },
   "toolReview": {

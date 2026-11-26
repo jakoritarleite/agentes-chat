@@ -9228,6 +9228,10 @@ export type WhatsAppOnPersonReply = "pause" | "pause_for" | "keep";
 export interface WhatsAppSettings {
   onPersonReply: WhatsAppOnPersonReply;
   pauseHours: number;
+  /** The Meta catalog the number sells from (ADR 0243 §13): set in the tab, or learned from the first cart. */
+  catalogId: string | null;
+  /** The page a new catalog product links to, unless the agent gives it its own. */
+  productLink: string | null;
 }
 
 /** The agent's pause on a conversation; null where it answers. `until` null: until someone resumes it. */

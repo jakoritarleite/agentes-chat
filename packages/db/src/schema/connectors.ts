@@ -456,7 +456,8 @@ export const telegramUpdates = pgTable(
 
 /**
  * A WhatsApp number connected through this server's own Meta app (ADR 0243): what happens to its agent when a person
- * answers a client by hand, in the app's tab or on the phone's WhatsApp Business app. One row per connection.
+ * answers a client by hand, in the app's tab or on the phone's WhatsApp Business app, and the catalog it sells from.
+ * One row per connection.
  */
 export const whatsappSettings = pgTable("whatsapp_settings", {
   connectionId: uuid()
@@ -468,6 +469,10 @@ export const whatsappSettings = pgTable("whatsapp_settings", {
   /** `pause` (until someone resumes it), `pause_for` (`pauseHours`) or `keep` (the agent keeps answering). */
   onPersonReply: text().notNull().default("pause"),
   pauseHours: integer().notNull().default(12),
+  /** The Meta catalog the number sells from (ADR 0243 §13): typed in the tab, or learned from the first cart. */
+  catalogId: text(),
+  /** The page every catalog product links to (Meta requires one), unless the agent gives a product its own. */
+  productLink: text(),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 

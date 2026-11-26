@@ -5847,6 +5847,13 @@
       "copy": "Copier",
       "copied": "Copié"
     },
+    "catalog": {
+      "title": "Catalogue",
+      "id": "ID du catalogue",
+      "idHint": "Le catalogue Meta dans lequel vos clients commandent. Commerce Manager affiche son ID. Laissé vide, il est repris du premier panier qu'un client envoie.",
+      "link": "Lien des produits",
+      "linkHint": "Votre site, ou la page qui présente ce que vous vendez. Meta demande un lien pour chaque produit, et les agents utilisent celui-ci sauf s'ils donnent à un produit le sien."
+    },
     "paused": {
       "short": "Agent en pause",
       "no": "L'agent répond",
@@ -5874,7 +5881,7 @@
       "failed": "Non distribué : {{error}}"
     },
     "settings": {
-      "open": "Quand quelqu'un répond",
+      "open": "Paramètres",
       "title": "Quand quelqu'un répond à un client à la main, ici ou au téléphone",
       "pause": "Mettre l'agent en pause",
       "pauseFor": "Mettre en pause quelques heures",
@@ -8561,6 +8568,22 @@
     "telegram_messages_write": {
       "label": "Envoyer des messages",
       "description": "Envoyer, modifier et épingler des messages et des fichiers en tant que bot. Supprimer des messages, bannir des personnes et les liens d'invitation demandent une approbation."
+    },
+    "whatsapp_messages_read": {
+      "label": "Lire les conversations",
+      "description": "Lister les conversations du numéro et lire ce que les clients ont écrit."
+    },
+    "whatsapp_messages_write": {
+      "label": "Répondre aux clients",
+      "description": "Répondre à un client jusqu'à 24 heures après son dernier message. Un message modèle, qui peut lancer une conversation et que Meta facture, demande une approbation."
+    },
+    "whatsapp_catalog_read": {
+      "label": "Lire le catalogue",
+      "description": "Lister les produits du catalogue Meta du numéro, avec leurs noms, prix, disponibilité et images."
+    },
+    "whatsapp_catalog_write": {
+      "label": "Modifier le catalogue",
+      "description": "Ajouter, modifier et retirer des produits du catalogue, que les clients voient aussitôt. Chaque modification demande une approbation."
     },
     "x_posts_read": {
       "label": "Lire les posts",
@@ -14647,6 +14670,7 @@
       "whatsapp_own": {
         "1": "Lire ce que les clients écrivent à votre numéro",
         "2": "Répondre aux clients jusqu'à 24 heures après leur dernier message",
+        "3": "Remplir votre catalogue et tenir ses prix à jour, avec votre approbation",
         "ask": "Les messages modèles, facturés par Meta, demandent toujours votre approbation"
       },
       "database": {
@@ -15696,7 +15720,11 @@
       "list_videos": "Lister les vidéos",
       "get_creator_info": "Voir les options de publication",
       "get_post_status": "Voir l'état de l'envoi",
-      "upload_draft": "Envoyer aux brouillons"
+      "upload_draft": "Envoyer aux brouillons",
+      "send_template": "Envoyer un modèle",
+      "catalog_list": "Lister les produits du catalogue",
+      "catalog_save": "Enregistrer des produits du catalogue",
+      "catalog_remove": "Retirer des produits du catalogue"
     }
   },
   "toolReview": {
