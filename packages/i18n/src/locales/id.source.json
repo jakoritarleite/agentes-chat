@@ -13804,6 +13804,21 @@
   "whatsapp.toLatest": {
     "value": "Go to the latest messages"
   },
+  "whatsapp.cart.title": {
+    "value": {
+      "one": "Catalog order · {{count}} item",
+      "other": "Catalog order · {{count}} items"
+    }
+  },
+  "whatsapp.cart.unnamed": {
+    "value": "item {{id}} of the catalog"
+  },
+  "whatsapp.cart.total": {
+    "value": "Total"
+  },
+  "whatsapp.cart.note": {
+    "value": "Note: {{note}}"
+  },
   "whatsapp.paused.short": {
     "value": "Agent paused"
   },

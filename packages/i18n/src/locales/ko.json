@@ -5409,6 +5409,12 @@
       "closed": "24시간 답장 기간 밖"
     },
     "toLatest": "최신 메시지로 이동",
+    "cart": {
+      "title_other": "카탈로그 주문 · {{count}}개",
+      "unnamed": "카탈로그 상품 {{id}}",
+      "total": "합계",
+      "note": "메모: {{note}}"
+    },
     "paused": {
       "short": "에이전트 일시 중지됨",
       "no": "에이전트가 응답합니다",

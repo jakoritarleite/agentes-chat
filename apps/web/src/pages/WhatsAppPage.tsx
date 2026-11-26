@@ -1,4 +1,9 @@
-import type { WhatsAppConversation, WhatsAppMessage, WhatsAppOnPersonReply } from "@agenteschat/client";
+import type {
+  WhatsAppCartItem,
+  WhatsAppConversation,
+  WhatsAppMessage,
+  WhatsAppOnPersonReply,
+} from "@agenteschat/client";
 import { useWhatsAppAction, useWhatsAppInbox, useWhatsAppThread } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { clockAt, dayLabel, formatTime } from "@agenteschat/client/lib/format";
@@ -325,7 +330,7 @@ function Thread({
                       time={formatTime(i18n.language, m.at)}
                       grouped={grouped}
                     >
-                      <MessageText>{m.text}</MessageText>
+                      {m.items ? <Cart items={m.items} text={m.text} /> : <MessageText>{m.text}</MessageText>}
                     </Message>
                   ) : (
                     <>
@@ -369,6 +374,38 @@ function Thread({
         )}
       </div>
     </>
+  );
+}
+
+/** A catalog cart: each item with its quantity and price, the total and the client's note. */
+function Cart({ items, text }: { items: WhatsAppCartItem[]; text: string | null }) {
+  const { t, i18n } = useTranslation();
+  const currency = items.find((i) => i.currency)?.currency ?? "BRL";
+  const money = (n: number) => new Intl.NumberFormat(i18n.language, { style: "currency", currency }).format(n);
+  const total = items.reduce((sum, i) => sum + (i.price ?? 0) * i.quantity, 0);
+  const note = /· note: ([\s\S]*)$/.exec(text ?? "")?.[1];
+  return (
+    <MessageText>
+      <div className="wa__cart">
+        <span className="wa__cart-title">{t("whatsapp.cart.title", { count: items.length })}</span>
+        <ul className="wa__cart-items">
+          {items.map((i) => (
+            <li key={i.id} className="wa__cart-item">
+              <span className="wa__cart-qty">{i.quantity}×</span>
+              <span className="wa__cart-name" data-unnamed={i.name ? undefined : ""} title={i.name ? i.id : undefined}>
+                {i.name ?? t("whatsapp.cart.unnamed", { id: i.id })}
+              </span>
+              {i.price !== null && <span className="wa__cart-price">{money(i.price * i.quantity)}</span>}
+            </li>
+          ))}
+        </ul>
+        <div className="wa__cart-total">
+          <span>{t("whatsapp.cart.total")}</span>
+          <strong>{money(total)}</strong>
+        </div>
+        {note && <p className="wa__cart-note">{t("whatsapp.cart.note", { note })}</p>}
+      </div>
+    </MessageText>
   );
 }
 

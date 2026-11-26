@@ -5821,6 +5821,14 @@
       "closed": "Fuera de la ventana de 24 horas"
     },
     "toLatest": "Ir a los mensajes más recientes",
+    "cart": {
+      "title_one": "Pedido del catálogo · {{count}} artículo",
+      "title_many": "Pedido del catálogo · {{count}} artículos",
+      "title_other": "Pedido del catálogo · {{count}} artículos",
+      "unnamed": "artículo {{id}} del catálogo",
+      "total": "Total",
+      "note": "Nota: {{note}}"
+    },
     "paused": {
       "short": "Agente pausado",
       "no": "El agente responde",

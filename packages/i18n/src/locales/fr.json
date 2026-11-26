@@ -5827,6 +5827,14 @@
       "closed": "Hors de la fenêtre de 24 heures"
     },
     "toLatest": "Aller aux derniers messages",
+    "cart": {
+      "title_one": "Commande du catalogue · {{count}} article",
+      "title_many": "Commande du catalogue · {{count}} articles",
+      "title_other": "Commande du catalogue · {{count}} articles",
+      "unnamed": "article {{id}} du catalogue",
+      "total": "Total",
+      "note": "Note : {{note}}"
+    },
     "paused": {
       "short": "Agent en pause",
       "no": "L'agent répond",

@@ -5641,6 +5641,13 @@
       "closed": "Buiten het venster van 24 uur"
     },
     "toLatest": "Naar de nieuwste berichten",
+    "cart": {
+      "title_one": "Catalogusbestelling · {{count}} artikel",
+      "title_other": "Catalogusbestelling · {{count}} artikelen",
+      "unnamed": "artikel {{id}} uit de catalogus",
+      "total": "Totaal",
+      "note": "Notitie: {{note}}"
+    },
     "paused": {
       "short": "Agent gepauzeerd",
       "no": "De agent antwoordt",

@@ -8,6 +8,7 @@ import {
   type OnPersonReply,
   pauseForPersonReply,
   sendWhatsApp,
+  type WhatsAppCartItem,
   whatsappAgentAnswers,
   whatsappSettingsOf,
   windowOpen,
@@ -115,7 +116,9 @@ export async function whatsappInbox(
         waId: c.waId,
         name: c.name,
         lastMessageAt: c.lastMessageAt.toISOString(),
-        last: m ? { author: m.author as "client" | "agent" | "person" | "phone", text: m.text, status: m.status } : null,
+        last: m
+          ? { author: m.author as "client" | "agent" | "person" | "phone", text: m.text, status: m.status }
+          : null,
         unread: unreadOf.get(c.id) ?? 0,
         canAnswer: windowOpen(c.lastClientAt, now),
         agentPaused: pauseOf(c, now),
@@ -177,6 +180,7 @@ export async function whatsappThread(
       text: m.text,
       status: m.status,
       error: m.error,
+      items: (m.items as WhatsAppCartItem[] | null) ?? null,
       at: m.at.toISOString(),
     })),
   };

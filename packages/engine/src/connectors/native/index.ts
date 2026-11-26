@@ -31,6 +31,7 @@ import {
   type WaPayload,
   type WhatsAppHeard,
   whatsappAgentAnswers,
+  whatsappCatalogNames,
   whatsappChallenge,
   whatsappSignatureOk,
 } from "./whatsapp";
@@ -291,7 +292,7 @@ export async function answerWhatsAppCheck(
  * phone's WhatsApp Business app, as the connection's settings say.
  */
 export async function handleWhatsAppWebhook(
-  deps: Pick<ConnectorDeps, "db" | "oauthApps"> & { pubsub?: PubSub },
+  deps: Pick<ConnectorDeps, "db" | "oauthApps" | "keyWrappers" | "http"> & { pubsub?: PubSub },
   connectionId: string,
   signature: string | null,
   raw: string,
@@ -301,7 +302,12 @@ export async function handleWhatsAppWebhook(
   if (!app || !connection || !whatsappSignatureOk(app, raw, signature)) {
     throw new NotFoundError("No WhatsApp number is listening here");
   }
-  const { fromClients, fromPhone } = await ingestWhatsApp(deps.db, connection, JSON.parse(raw) as WaPayload);
+  // A cart's item names come from the business's catalog, read with the number's own token.
+  const catalogOf = async (order: Parameters<typeof whatsappCatalogNames>[2]) => {
+    const secret = await openConnectionSecret(deps.keyWrappers, connection).catch(() => null);
+    return secret ? whatsappCatalogNames(deps.http ?? fetch, secret, order) : null;
+  };
+  const { fromClients, fromPhone } = await ingestWhatsApp(deps.db, connection, JSON.parse(raw) as WaPayload, catalogOf);
   await pauseForPersonReply(
     deps.db,
     connection.id,

@@ -5431,6 +5431,12 @@
       "closed": "Di luar jendela 24 jam"
     },
     "toLatest": "Ke pesan terbaru",
+    "cart": {
+      "title_other": "Pesanan katalog · {{count}} item",
+      "unnamed": "item {{id}} katalog",
+      "total": "Jumlah",
+      "note": "Catatan: {{note}}"
+    },
     "paused": {
       "short": "Agen dijeda",
       "no": "Agen membalas",

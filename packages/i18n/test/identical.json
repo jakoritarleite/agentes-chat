@@ -351,7 +351,8 @@
       "skills.page.colSkill",
       "skills.page.inRepo",
       "shell.whatsapp",
-      "whatsapp.title"
+      "whatsapp.title",
+      "whatsapp.cart.total"
     ],
     "es": [
       "surface.nudge.hours",
@@ -648,7 +649,8 @@
       "live.type.trackings.normal",
       "live.type.glyph",
       "shell.whatsapp",
-      "whatsapp.title"
+      "whatsapp.title",
+      "whatsapp.cart.total"
     ],
     "fr": [
       "agentPage.facts.budget",
@@ -1185,7 +1187,8 @@
       "live.type.glyph",
       "shell.whatsapp",
       "whatsapp.title",
-      "whatsapp.author.agent"
+      "whatsapp.author.agent",
+      "whatsapp.cart.total"
     ],
     "de": [
       "agentPage.facts.budget",

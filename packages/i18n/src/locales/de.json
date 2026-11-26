@@ -5639,6 +5639,13 @@
       "closed": "Außerhalb des 24-Stunden-Fensters"
     },
     "toLatest": "Zu den neuesten Nachrichten",
+    "cart": {
+      "title_one": "Katalogbestellung · {{count}} Artikel",
+      "title_other": "Katalogbestellung · {{count}} Artikel",
+      "unnamed": "Artikel {{id}} des Katalogs",
+      "total": "Gesamt",
+      "note": "Notiz: {{note}}"
+    },
     "paused": {
       "short": "Agent pausiert",
       "no": "Der Agent antwortet",

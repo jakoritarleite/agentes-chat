@@ -5615,6 +5615,13 @@
       "closed": "24 saatlik pencerenin dışında"
     },
     "toLatest": "En son mesajlara git",
+    "cart": {
+      "title_one": "Katalog siparişi · {{count}} ürün",
+      "title_other": "Katalog siparişi · {{count}} ürün",
+      "unnamed": "katalogdaki {{id}} ürünü",
+      "total": "Toplam",
+      "note": "Not: {{note}}"
+    },
     "paused": {
       "short": "Ajan duraklatıldı",
       "no": "Ajan yanıtlıyor",

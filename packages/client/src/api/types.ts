@@ -9269,7 +9269,17 @@ export interface WhatsAppMessage {
   /** `received` for a client's; `sent`, `delivered`, `read` or `failed` for an answer. */
   status: string;
   error: string | null;
+  /** A catalog cart's items: each by its catalog id, named when the business's catalog could be read. */
+  items: WhatsAppCartItem[] | null;
   at: string;
+}
+
+export interface WhatsAppCartItem {
+  id: string;
+  name: string | null;
+  quantity: number;
+  price: number | null;
+  currency: string | null;
 }
 
 export interface WhatsAppThread {

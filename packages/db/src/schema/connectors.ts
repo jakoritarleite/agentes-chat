@@ -524,6 +524,8 @@ export const whatsappMessages = pgTable(
     /** `received` for a client's; `sent`, `delivered`, `read` or `failed` for ours, as Meta reports it. */
     status: text().notNull(),
     error: text(),
+    /** A catalog cart's items, as they came, named from the business's Meta catalog when it could be read. */
+    items: jsonb(),
     at: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [unique().on(t.connectionId, t.wamid), index().on(t.conversationId, t.at)],

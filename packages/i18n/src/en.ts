@@ -6111,6 +6111,13 @@ export const en = {
       closed: "Outside the 24-hour window",
     },
     toLatest: "Go to the latest messages",
+    cart: {
+      title_one: "Catalog order · {{count}} item",
+      title_other: "Catalog order · {{count}} items",
+      unnamed: "item {{id}} of the catalog",
+      total: "Total",
+      note: "Note: {{note}}",
+    },
     paused: {
       short: "Agent paused",
       no: "The agent answers",

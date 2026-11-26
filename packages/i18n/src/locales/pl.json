@@ -6048,6 +6048,15 @@
       "closed": "Poza 24-godzinnym oknem"
     },
     "toLatest": "Przejdź do najnowszych wiadomości",
+    "cart": {
+      "title_one": "Zamówienie z katalogu · {{count}} pozycja",
+      "title_few": "Zamówienie z katalogu · {{count}} pozycje",
+      "title_many": "Zamówienie z katalogu · {{count}} pozycji",
+      "title_other": "Zamówienie z katalogu · {{count}} pozycji",
+      "unnamed": "pozycja {{id}} z katalogu",
+      "total": "Razem",
+      "note": "Uwaga: {{note}}"
+    },
     "paused": {
       "short": "Agent wstrzymany",
       "no": "Agent odpowiada",

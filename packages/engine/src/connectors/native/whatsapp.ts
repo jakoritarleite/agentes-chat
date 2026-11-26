@@ -184,7 +184,7 @@ const atOf = (ts: string | number | undefined) => {
 const digits = (v: string) => v.replace(/\D/g, "");
 
 /** What a message says when it isn't text: "[photo] caption", "[location] …", the button the client tapped. */
-export function whatsappBody(m: WaMessage): string {
+export function whatsappBody(m: WaMessage, catalog: WhatsAppCatalog | null = null): string {
   const join = (tag: string, text?: string) => [tag, text].filter(Boolean).join(" ");
   switch (m.type) {
     case "text":
@@ -215,28 +215,52 @@ export function whatsappBody(m: WaMessage): string {
     case "contacts":
       return join("[contact]", m.contacts?.[0]?.name?.formatted_name);
     case "order":
-      return catalogOrderBody(m.order);
+      return catalogOrderBody(m.order, catalog);
     default:
       return `[${m.type ?? "message"}]`;
   }
 }
 
-/**
- * A catalog cart as a line an agent can work from: each item's catalog id, quantity and price, the total and the
- * client's note. Meta sends no product names, only the ids the catalog was made with.
- */
-function catalogOrderBody(order: WaMessage["order"]): string {
-  const items = order?.product_items ?? [];
-  const money = (n: number) => n.toFixed(2);
-  let total = 0;
-  let currency = "";
-  const lines = items.map((i) => {
-    const quantity = Number(i.quantity) || 1;
+/** One item of a catalog cart: its id in the catalog, and its name and price there when the feed has it. */
+export interface WhatsAppCartItem {
+  id: string;
+  name: string | null;
+  quantity: number;
+  price: number | null;
+  currency: string | null;
+}
+
+/** Names of the business's catalog items, by their id in the catalog (`retailer_id`). */
+export type WhatsAppCatalog = Map<string, { name: string }>;
+
+/** A cart's items as they came, each named from the catalog when it has the id. */
+export function cartItems(order: WaMessage["order"], catalog: WhatsAppCatalog | null): WhatsAppCartItem[] {
+  return (order?.product_items ?? []).map((i) => {
+    const id = i.product_retailer_id ?? "?";
     const price = Number(i.item_price);
-    if (Number.isFinite(price)) total += price * quantity;
-    currency ||= i.currency ?? "";
-    return `${quantity}× ${i.product_retailer_id ?? "?"}${Number.isFinite(price) ? ` (${money(price)} ${i.currency ?? ""})`.replace(" )", ")") : ""}`;
+    return {
+      id,
+      name: catalog?.get(id)?.name ?? null,
+      quantity: Number(i.quantity) || 1,
+      price: Number.isFinite(price) ? price : null,
+      currency: i.currency ?? null,
+    };
   });
+}
+
+/**
+ * A catalog cart as a line an agent can work from: each item's name (from the Meta catalog, when it could be read) and
+ * catalog id, quantity and price, the total and the client's note. Meta sends ids only, never names.
+ */
+function catalogOrderBody(order: WaMessage["order"], catalog: WhatsAppCatalog | null): string {
+  const items = cartItems(order, catalog);
+  const money = (n: number) => n.toFixed(2);
+  const total = items.reduce((sum, i) => sum + (i.price ?? 0) * i.quantity, 0);
+  const currency = items.find((i) => i.currency)?.currency ?? "";
+  const lines = items.map(
+    (i) =>
+      `${i.quantity}× ${i.name ? `${i.name} [${i.id}]` : i.id}${i.price === null ? "" : ` (${money(i.price)} ${i.currency ?? ""})`.replace(" )", ")")}`,
+  );
   return [
     `[catalog order, ${items.length} ${items.length === 1 ? "item" : "items"}] ${lines.join(", ")}`,
     items.length > 0 ? `total ${money(total)} ${currency}`.trim() : "",
@@ -297,6 +321,8 @@ export async function ingestWhatsApp(
   db: Database,
   connection: NativeConnection,
   payload: WaPayload,
+  /** Names of a cart's items in the business's catalog, asked for only when a cart arrives (null: unreadable). */
+  catalogOf: (order: NonNullable<WaMessage["order"]>) => Promise<WhatsAppCatalog | null> = async () => null,
 ): Promise<{ fromClients: WhatsAppHeard[]; fromPhone: WhatsAppHeard[] }> {
   const fromClients: WhatsAppHeard[] = [];
   const fromPhone: WhatsAppHeard[] = [];
@@ -310,7 +336,8 @@ export async function ingestWhatsApp(
         const at = atOf(m.timestamp);
         const name = author === "client" ? (names.get(waId) ?? null) : null;
         const conversation = await conversationOf(db, connection, waId, { name, at, fromClient: author === "client" });
-        const text = whatsappBody(m).slice(0, TEXT_MAX);
+        const catalog = m.type === "order" && m.order ? await catalogOf(m.order) : null;
+        const text = whatsappBody(m, catalog).slice(0, TEXT_MAX);
         const added = await db
           .insert(whatsappMessages)
           .values({
@@ -322,6 +349,7 @@ export async function ingestWhatsApp(
             kind: m.type ?? "unknown",
             text,
             status: author === "client" ? "received" : "sent",
+            ...(m.type === "order" ? { items: cartItems(m.order, catalog) } : {}),
             at,
           })
           .onConflictDoNothing()
@@ -596,6 +624,61 @@ const tools: Record<string, NativeTool> = {
     },
   },
 };
+
+// ── The catalog's names ──────────────────────────────────────────────────────
+
+/** Names already read, by catalog and item id, for an hour: a busy evening's carts ask Meta once per item. */
+const catalogCache = new Map<string, { names: Map<string, string>; until: number }>();
+const CATALOG_KEEP_MS = 3600_000;
+
+/**
+ * The names of a cart's items in the catalog it came from (`catalog_id`), asked of Meta with the number's token. Needs
+ * a token that may read the catalog (`catalog_management`, the catalog given to its system user): without it, or on
+ * any refusal, null, and the cart reads with its ids.
+ */
+export async function whatsappCatalogNames(
+  http: typeof fetch,
+  secret: ConnectionSecret,
+  order: NonNullable<WaMessage["order"]>,
+  now = Date.now(),
+): Promise<WhatsAppCatalog | null> {
+  const catalogId = order.catalog_id;
+  const ids = [
+    ...new Set((order.product_items ?? []).map((i) => i.product_retailer_id).filter((id): id is string => !!id)),
+  ];
+  if (!catalogId || ids.length === 0) return null;
+  let cached = catalogCache.get(catalogId);
+  if (!cached || cached.until < now) {
+    cached = { names: new Map(), until: now + CATALOG_KEEP_MS };
+    catalogCache.set(catalogId, cached);
+  }
+  const missing = ids.filter((id) => !cached.names.has(id));
+  if (missing.length > 0) {
+    try {
+      const page = await graph<{ data?: { retailer_id?: string; name?: string }[] }>(
+        http,
+        tokenOf(secret),
+        `${catalogId}/products`,
+        {
+          query: {
+            fields: "retailer_id,name",
+            filter: JSON.stringify({ retailer_id: { is_any: missing } }),
+            limit: String(Math.min(missing.length, 100)),
+          },
+        },
+      );
+      for (const p of page.data ?? []) if (p.retailer_id && p.name) cached.names.set(p.retailer_id, p.name);
+    } catch {
+      return null;
+    }
+  }
+  const catalog: WhatsAppCatalog = new Map();
+  for (const id of ids) {
+    const name = cached.names.get(id);
+    if (name) catalog.set(id, { name });
+  }
+  return catalog;
+}
 
 // ── Connecting ───────────────────────────────────────────────────────────────
 

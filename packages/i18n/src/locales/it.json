@@ -5835,6 +5835,14 @@
       "closed": "Fuori dalla finestra di 24 ore"
     },
     "toLatest": "Vai ai messaggi più recenti",
+    "cart": {
+      "title_one": "Ordine dal catalogo · {{count}} articolo",
+      "title_many": "Ordine dal catalogo · {{count}} articoli",
+      "title_other": "Ordine dal catalogo · {{count}} articoli",
+      "unnamed": "articolo {{id}} del catalogo",
+      "total": "Totale",
+      "note": "Nota: {{note}}"
+    },
     "paused": {
       "short": "Agente in pausa",
       "no": "L'agente risponde",

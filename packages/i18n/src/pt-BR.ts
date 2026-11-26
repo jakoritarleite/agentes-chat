@@ -5963,6 +5963,13 @@ export const ptBR = {
       closed: "Fora da janela de 24 horas",
     },
     toLatest: "Ir para as últimas mensagens",
+    cart: {
+      title_one: "Pedido do catálogo · {{count}} item",
+      title_other: "Pedido do catálogo · {{count}} itens",
+      unnamed: "item {{id}} do catálogo",
+      total: "Total",
+      note: "Observação: {{note}}",
+    },
     paused: {
       short: "Agente pausado",
       no: "O agente responde",

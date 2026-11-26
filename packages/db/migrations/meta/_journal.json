@@ -2458,6 +2458,13 @@
       "when": 1795644475986,
       "tag": "0355_whatsapp",
       "breakpoints": true
+    },
+    {
+      "idx": 353,
+      "version": "7",
+      "when": 1795654149556,
+      "tag": "0356_whatsapp_cart_items",
+      "breakpoints": true
     }
   ]
 }

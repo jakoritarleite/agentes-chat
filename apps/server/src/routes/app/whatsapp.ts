@@ -123,6 +123,18 @@ export function whatsappRoutes(deps: AppDeps) {
                   text: z.string().nullable(),
                   status: z.string(),
                   error: z.string().nullable(),
+                  items: z
+                    .array(
+                      z.object({
+                        id: z.string(),
+                        name: z.string().nullable(),
+                        quantity: z.number(),
+                        price: z.number().nullable(),
+                        currency: z.string().nullable(),
+                      }),
+                    )
+                    .nullable()
+                    .openapi({ description: "A catalog cart's items, named when the catalog could be read." }),
                   at: z.string(),
                 }),
               ),

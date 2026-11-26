@@ -376,3 +376,45 @@ test("the same words to the same client within minutes go once, whoever sends th
   const other = await call(ctx, "whatsapp_send_message", { to: "5535988887777", text: "sai em uns 30 min" });
   expect(other.content).toStartWith("Sent");
 });
+
+test("a cart's items are named from the business's catalog when Meta lets the token read it, else kept by id", async () => {
+  const meta = fakeGraph({
+    "cat_named/products": () => ({ data: [{ retailer_id: "es1", name: "Tabasco | Smash 150g" }] }),
+    "cat_closed/products": () =>
+      Response.json({ error: { code: 200, message: "Missing catalog_management" } }, { status: 403 }),
+  });
+  await world(meta.http);
+  const row = await connect(meta.http);
+  const cart = (id: string, catalog: string) =>
+    hook("messages", {
+      contacts: [{ wa_id: "5535988887777", profile: { name: "Ada" } }],
+      messages: [
+        {
+          from: "5535988887777",
+          id,
+          timestamp: "1",
+          type: "order",
+          order: {
+            catalog_id: catalog,
+            product_items: [
+              { product_retailer_id: "es1", quantity: 2, item_price: 24.9, currency: "BRL" },
+              { product_retailer_id: "es9", quantity: 1, item_price: 30, currency: "BRL" },
+            ],
+          },
+        },
+      ],
+    });
+  const named = await deliver(meta.http, row.id, cart("wamid.c1", "cat_named"));
+  expect(named.heard[0]?.text).toBe(
+    "[catalog order, 2 items] 2× Tabasco | Smash 150g [es1] (24.90 BRL), 1× es9 (30.00 BRL) · total 79.80 BRL",
+  );
+  const lookup = meta.calls.find((c) => c.path === "cat_named/products");
+  expect(JSON.parse(lookup?.query.get("filter") ?? "{}")).toEqual({ retailer_id: { is_any: ["es1", "es9"] } });
+  const [kept] = await f.db.select().from(schema.whatsappMessages).where(eq(schema.whatsappMessages.wamid, "wamid.c1"));
+  expect(kept?.items).toEqual([
+    { id: "es1", name: "Tabasco | Smash 150g", quantity: 2, price: 24.9, currency: "BRL" },
+    { id: "es9", name: null, quantity: 1, price: 30, currency: "BRL" },
+  ]);
+  const closed = await deliver(meta.http, row.id, cart("wamid.c2", "cat_closed"));
+  expect(closed.heard[0]?.text).toStartWith("[catalog order, 2 items] 2× es1 (24.90 BRL)");
+});

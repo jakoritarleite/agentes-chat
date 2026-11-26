@@ -5413,6 +5413,12 @@
       "closed": "超出 24 小时窗口"
     },
     "toLatest": "前往最新消息",
+    "cart": {
+      "title_other": "目录订单 · {{count}} 件商品",
+      "unnamed": "目录中的商品 {{id}}",
+      "total": "合计",
+      "note": "备注：{{note}}"
+    },
     "paused": {
       "short": "智能助手已暂停",
       "no": "智能助手会回复",

@@ -70,6 +70,7 @@ const threads: Record<string, WhatsAppThread> = {
         text: "Vocês entregam no centro?",
         status: "received",
         error: null,
+        items: null,
         at: ago(3),
       },
       {
@@ -82,6 +83,7 @@ const threads: Record<string, WhatsAppThread> = {
         text: "Entregamos sim!",
         status: "read",
         error: null,
+        items: null,
         at: ago(2),
       },
     ],
@@ -95,7 +97,24 @@ const threads: Record<string, WhatsAppThread> = {
       answerUntil: null,
       agentPaused: { since: ago(60 * 30), until: null },
     },
-    messages: [],
+    messages: [
+      {
+        id: "00000000-0000-4000-8000-000000000003",
+        author: "client",
+        agentId: null,
+        agentName: null,
+        userName: null,
+        kind: "order",
+        text: "[catalog order, 2 items] 2× Tabasco [es1] (24.90 BRL), 1× es9 (30.00 BRL) · total 79.80 BRL · note: sem cebola",
+        status: "received",
+        error: null,
+        items: [
+          { id: "es1", name: "Tabasco", quantity: 2, price: 24.9, currency: "BRL" },
+          { id: "es9", name: null, quantity: 1, price: 30, currency: "BRL" },
+        ],
+        at: ago(60),
+      },
+    ],
   },
 };
 
@@ -163,4 +182,17 @@ test("the filters above the list keep only the unread conversations, or the ones
   expect(rows()).toEqual(["+5511900001111"]);
   await act(async () => fireEvent.click(screen().getByRole("radio", { name: /Conversas/ })));
   expect(rows()).toEqual(["Marina", "+5511900001111"]);
+});
+
+test("a catalog cart reads as a list: the named items, the one Meta didn't name by its id, the total and the note", async () => {
+  await open();
+  await act(async () => fireEvent.click(screen().getByText("+5511900001111")));
+  await settle(6);
+  const lines = [...document.querySelectorAll(".wa__cart-item")].map((li) => li.textContent);
+  expect(lines[0]).toContain("2×");
+  expect(lines[0]).toContain("Tabasco");
+  expect(lines[0]).toContain("49,80");
+  expect(lines[1]).toContain("item es9 do catálogo");
+  expect(document.querySelector(".wa__cart-total")?.textContent).toContain("79,80");
+  expect(document.querySelector(".wa__cart-note")?.textContent).toBe("Observação: sem cebola");
 });
