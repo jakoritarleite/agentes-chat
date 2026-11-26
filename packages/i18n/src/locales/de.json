@@ -5621,6 +5621,24 @@
     "unread_one": "{{count}} ungelesene Nachricht",
     "unread_other": "{{count}} ungelesene Nachrichten",
     "back": "Zurück zu den Unterhaltungen",
+    "filter": {
+      "all": "Chats",
+      "unread": "Ungelesen",
+      "paused": "Agent pausiert"
+    },
+    "searchClear": "Suche löschen",
+    "stats": {
+      "connected": "verbunden",
+      "reconnect": "muss in Konnektoren neu verbunden werden",
+      "conversations": "Chats",
+      "unread": "ungelesen",
+      "paused": "Agent pausiert in"
+    },
+    "window": {
+      "open": "Freie Antwort bis {{time}}",
+      "closed": "Außerhalb des 24-Stunden-Fensters"
+    },
+    "toLatest": "Zu den neuesten Nachrichten",
     "paused": {
       "short": "Agent pausiert",
       "no": "Der Agent antwortet",
@@ -5631,7 +5649,7 @@
     },
     "answer": {
       "label": "Deine Antwort",
-      "placeholder": "Als Unternehmen antworten",
+      "placeholder": "Nachricht an {{name}}",
       "send": "Senden",
       "closed": "Seit der letzten Nachricht des Kunden sind mehr als 24 Stunden vergangen: WhatsApp akzeptiert jetzt nur noch eine Vorlage."
     },

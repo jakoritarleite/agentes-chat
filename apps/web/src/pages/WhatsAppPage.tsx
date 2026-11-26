@@ -1,35 +1,65 @@
 import type { WhatsAppConversation, WhatsAppMessage, WhatsAppOnPersonReply } from "@agenteschat/client";
 import { useWhatsAppAction, useWhatsAppInbox, useWhatsAppThread } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { clockAt } from "@agenteschat/client/lib/format";
-import { Button, EmptyState, Icon, Input, PageHeader, Segmented, Textarea } from "@agenteschat/ui";
-import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { clockAt, dayLabel, formatTime } from "@agenteschat/client/lib/format";
+import {
+  Avatar,
+  Button,
+  Chip,
+  ChipButton,
+  Composer,
+  CountBadge,
+  DayDivider,
+  EmptyState,
+  Input,
+  Message,
+  MessageText,
+  SearchField,
+  Segmented,
+} from "@agenteschat/ui";
+import { type FormEvent, Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AgentAvatar } from "@/components/AgentAvatar";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
+import { ToLatest } from "@/components/ToLatest";
 import { useToast } from "@/lib/toast";
 import "./whatsapp.css";
 
-/** "+55 35 98888-7777" as WhatsApp gives it: digits only, shown with a plus. */
+/** The client's number as WhatsApp gives it: digits only, shown with a plus. */
 const shownNumber = (waId: string) => `+${waId}`;
+const nameOf = (c: { name: string | null; waId: string }) => c.name ?? shownNumber(c.waId);
 
-/** The WhatsApp tab (ADR 0243): the number's conversations with clients, who answered each message, and a person's answer. */
+type Filter = "all" | "unread" | "paused";
+const FILTERS: Record<Filter, (c: WhatsAppConversation) => boolean> = {
+  all: () => true,
+  unread: (c) => c.unread > 0,
+  paused: (c) => c.agentPaused !== null,
+};
+
+/**
+ * The WhatsApp tab (ADR 0243): the number's conversations on the left, the open one on the right as the app's chats
+ * read (the client's words plain on the left, the business's in bubbles on the right, under who wrote them).
+ */
 export function WhatsAppPage() {
   const { org } = useOrg();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const inbox = useWhatsAppInbox(org.id);
   const [openId, setOpenId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const conversations = inbox.data?.conversations ?? [];
   const shown = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return conversations;
+    const digits = q.replace(/\D/g, "");
     return conversations.filter(
-      (c) => (c.name ?? "").toLowerCase().includes(q) || c.waId.includes(q.replace(/\D/g, "") || q),
+      (c) =>
+        FILTERS[filter](c) &&
+        (!q || (c.name ?? "").toLowerCase().includes(q) || (digits !== "" && c.waId.includes(digits))),
     );
-  }, [conversations, search]);
+  }, [conversations, search, filter]);
   const open = conversations.find((c) => c.id === openId) ?? null;
 
   if (inbox.isError) return <ErrorState error={inbox.error} onRetry={() => void inbox.refetch()} />;
@@ -42,61 +72,83 @@ export function WhatsAppPage() {
       </EmptyState>
     );
   }
+  const count = (f: Filter) => conversations.filter(FILTERS[f]).length;
+  const connected = number.status === "active";
   return (
-    <div className="wa">
-      <PageHeader
-        title={t("whatsapp.title")}
-        meta={number.status === "active" ? number.label : t("whatsapp.reconnect", { label: number.label })}
-        actions={
-          number.canManage ? (
-            <Button size="sm" variant="ghost" icon="settings" onClick={() => setSettingsOpen((v) => !v)}>
-              {t("whatsapp.settings.open")}
-            </Button>
-          ) : null
-        }
-      />
-      {settingsOpen && number.canManage && (
-        <SettingsForm
-          orgId={org.id}
-          onPersonReply={number.settings.onPersonReply}
-          pauseHours={number.settings.pauseHours}
-          onDone={() => setSettingsOpen(false)}
-        />
-      )}
-      <div className="wa__body">
-        <aside className="wa__list" aria-label={t("whatsapp.listLabel")}>
-          <Input
-            type="search"
+    <div className="wa" data-open={open ? "" : undefined}>
+      <aside className="wa__side" aria-label={t("whatsapp.listLabel")}>
+        <div className="wa__side-top">
+          <Segmented
+            size="sm"
+            block
+            value={filter}
+            onValueChange={setFilter}
+            label={t("whatsapp.listLabel")}
+            options={[
+              { value: "all", label: t("whatsapp.filter.all") },
+              { value: "unread", label: t("whatsapp.filter.unread"), count: count("unread") || undefined },
+              { value: "paused", label: t("whatsapp.filter.paused"), count: count("paused") || undefined },
+            ]}
+          />
+          <SearchField
+            size="sm"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            onClear={() => setSearch("")}
+            clearLabel={t("whatsapp.searchClear")}
             placeholder={t("whatsapp.search")}
             aria-label={t("whatsapp.search")}
           />
-          {conversations.length === 0 ? (
-            <p className="wa__quiet">{t("whatsapp.noConversations")}</p>
-          ) : (
-            <ul className="wa__rows">
-              {shown.map((c) => (
-                <li key={c.id}>
-                  <ConversationRow
-                    conversation={c}
-                    selected={c.id === openId}
-                    locale={i18n.language}
-                    onOpen={() => setOpenId(c.id)}
-                  />
-                </li>
-              ))}
-            </ul>
+        </div>
+        {conversations.length === 0 ? (
+          <p className="wa__quiet wa__side-empty">{t("whatsapp.noConversations")}</p>
+        ) : (
+          <ul className="wa__rows">
+            {shown.map((c) => (
+              <li key={c.id}>
+                <ConversationRow conversation={c} selected={c.id === openId} onOpen={() => setOpenId(c.id)} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </aside>
+
+      <section className="wa__main">
+        <header className="wa__stats">
+          <span className="wa__stat" data-tone={connected ? "ok" : "warn"}>
+            <span className="wa__dot" aria-hidden="true" />
+            {connected ? t("whatsapp.stats.connected") : t("whatsapp.stats.reconnect")}
+          </span>
+          <span className="wa__stat wa__stat--number">{number.label}</span>
+          <span className="wa__stat">
+            {t("whatsapp.stats.conversations")} <strong>{conversations.length}</strong>
+          </span>
+          <span className="wa__stat">
+            {t("whatsapp.stats.unread")} <strong>{count("unread")}</strong>
+          </span>
+          <span className="wa__stat">
+            {t("whatsapp.stats.paused")} <strong>{count("paused")}</strong>
+          </span>
+          {number.canManage && (
+            <ChipButton className="wa__stats-end" icon="settings" onClick={() => setSettingsOpen((v) => !v)}>
+              {t("whatsapp.settings.open")}
+            </ChipButton>
           )}
-        </aside>
-        <section className="wa__thread">
-          {open ? (
-            <Thread key={open.id} orgId={org.id} conversation={open} onBack={() => setOpenId(null)} />
-          ) : (
-            <p className="wa__quiet wa__pick">{t("whatsapp.pick")}</p>
-          )}
-        </section>
-      </div>
+        </header>
+        {settingsOpen && number.canManage && (
+          <SettingsForm
+            orgId={org.id}
+            onPersonReply={number.settings.onPersonReply}
+            pauseHours={number.settings.pauseHours}
+            onDone={() => setSettingsOpen(false)}
+          />
+        )}
+        {open ? (
+          <Thread key={open.id} orgId={org.id} conversation={open} onBack={() => setOpenId(null)} />
+        ) : (
+          <EmptyState size="panel" icon="message" title={t("whatsapp.pick")} />
+        )}
+      </section>
     </div>
   );
 }
@@ -104,41 +156,52 @@ export function WhatsAppPage() {
 function ConversationRow({
   conversation: c,
   selected,
-  locale,
   onOpen,
 }: {
   conversation: WhatsAppConversation;
   selected: boolean;
-  locale: string;
   onOpen: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const snippet =
+    c.last?.author === "client" ? c.last.text : c.last ? t("whatsapp.you", { text: c.last.text ?? "" }) : "";
   return (
     <button
       type="button"
       className="wa__row"
       aria-current={selected ? "true" : undefined}
-      onClick={onOpen}
       data-unread={c.unread > 0 ? "" : undefined}
+      onClick={onOpen}
     >
-      <span className="wa__row-top">
-        <span className="wa__name">{c.name ?? shownNumber(c.waId)}</span>
-        <span className="wa__time">{clockAt(locale, c.lastMessageAt)}</span>
-      </span>
-      <span className="wa__row-bottom">
-        <span className="wa__snippet">
-          {c.last?.author === "client" ? c.last.text : c.last ? t("whatsapp.you", { text: c.last.text ?? "" }) : ""}
+      <Avatar name={nameOf(c)} size="md" />
+      <span className="wa__row-body">
+        <span className="wa__row-line">
+          <span className="wa__name">{nameOf(c)}</span>
+          {c.agentPaused && <Chip tone="waiting">{t("whatsapp.paused.short")}</Chip>}
+          <span className="wa__time">{clockAt(i18n.language, c.lastMessageAt)}</span>
         </span>
-        {c.agentPaused && <span className="wa__chip">{t("whatsapp.paused.short")}</span>}
-        {c.unread > 0 && (
-          <span className="wa__badge" title={t("whatsapp.unread", { count: c.unread })}>
-            {c.unread}
-          </span>
-        )}
+        <span className="wa__row-line">
+          <span className="wa__snippet">{snippet}</span>
+          {c.unread > 0 && (
+            <CountBadge className="sidebar__unread" aria-label={t("whatsapp.unread", { count: c.unread })}>
+              {c.unread}
+            </CountBadge>
+          )}
+        </span>
       </span>
     </button>
   );
 }
+
+/** Same author kind and person as the previous message, the same day, within five minutes: one run. */
+const sameRun = (a: WhatsAppMessage | undefined, b: WhatsAppMessage) =>
+  !!a &&
+  (a.author === "client") === (b.author === "client") &&
+  a.author === b.author &&
+  a.agentId === b.agentId &&
+  a.userName === b.userName &&
+  a.at.slice(0, 10) === b.at.slice(0, 10) &&
+  Date.parse(b.at) - Date.parse(a.at) < 5 * 60_000;
 
 function Thread({
   orgId,
@@ -154,44 +217,41 @@ function Thread({
   const thread = useWhatsAppThread(orgId, conversation.id);
   const act = useWhatsAppAction(orgId);
   const [draft, setDraft] = useState("");
-  const end = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const [away, setAway] = useState(false);
   const messages = thread.data?.messages ?? [];
   const info = thread.data?.conversation;
   const pause = info?.agentPaused ?? conversation.agentPaused;
   const canAnswer = info?.canAnswer ?? conversation.canAnswer;
+  const name = nameOf(conversation);
+  const who = useWho();
 
-  // Opening a conversation reads it; its new messages scroll into view.
   const unread = conversation.unread;
   const { mutate } = act;
   useEffect(() => {
     if (unread > 0) mutate({ type: "read", conversationId: conversation.id });
   }, [unread, conversation.id, mutate]);
   const count = messages.length;
+  const toEnd = () => list.current?.scrollTo({ top: list.current.scrollHeight });
+  // New messages keep the end in view, unless the person scrolled up to read.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when a message arrives
   useEffect(() => {
-    if (count > 0) end.current?.scrollIntoView({ block: "end" });
+    if (!away) toEnd();
   }, [count]);
 
-  const send = (e: FormEvent) => {
-    e.preventDefault();
-    const text = draft.trim();
-    if (!text) return;
+  const failed = (error: unknown) => toast.show(errorText(t, error, i18n.language), "error");
+  const send = (text: string) => {
+    const body = text.trim();
+    if (!body) return;
     act.mutate(
-      { type: "answer", conversationId: conversation.id, text },
-      {
-        onSuccess: () => setDraft(""),
-        onError: (error) => toast.show(errorText(t, error, i18n.language), "error"),
-      },
+      { type: "answer", conversationId: conversation.id, text: body },
+      { onSuccess: () => setDraft(""), onError: failed },
     );
   };
-  const togglePause = () =>
-    act.mutate(
-      { type: "pause", conversationId: conversation.id, paused: !pause },
-      { onError: (error) => toast.show(errorText(t, error, i18n.language), "error") },
-    );
 
   return (
     <>
-      <header className="wa__thread-head">
+      <header className="wa__head">
         <Button
           size="sm"
           variant="ghost"
@@ -201,89 +261,140 @@ function Thread({
           aria-label={t("whatsapp.back")}
           onClick={onBack}
         />
+        <Avatar name={name} size="md" />
         <div className="wa__who">
-          <strong>{conversation.name ?? shownNumber(conversation.waId)}</strong>
-          <span className="wa__quiet">
-            {shownNumber(conversation.waId)} ·{" "}
-            {!pause
-              ? t("whatsapp.paused.no")
-              : pause.until
-                ? t("whatsapp.paused.until", { time: clockAt(i18n.language, pause.until) })
-                : t("whatsapp.paused.yes")}
-          </span>
+          <div className="wa__who-line">
+            <strong className="wa__who-name">{name}</strong>
+            {pause ? (
+              <Chip tone="waiting">
+                {pause.until
+                  ? t("whatsapp.paused.until", { time: clockAt(i18n.language, pause.until) })
+                  : t("whatsapp.paused.yes")}
+              </Chip>
+            ) : (
+              <Chip tone="done">{t("whatsapp.paused.no")}</Chip>
+            )}
+            {canAnswer && info?.answerUntil ? (
+              <Chip tone="info">{t("whatsapp.window.open", { time: clockAt(i18n.language, info.answerUntil) })}</Chip>
+            ) : (
+              !canAnswer && <Chip>{t("whatsapp.window.closed")}</Chip>
+            )}
+          </div>
+          <span className="wa__quiet">{shownNumber(conversation.waId)}</span>
         </div>
-        <Button size="sm" variant={pause ? "primary" : "default"} onClick={togglePause} disabled={act.isPending}>
+        <Button
+          size="sm"
+          variant={pause ? "primary" : "default"}
+          disabled={act.isPending}
+          onClick={() =>
+            act.mutate({ type: "pause", conversationId: conversation.id, paused: !pause }, { onError: failed })
+          }
+        >
           {pause ? t("whatsapp.paused.resume") : t("whatsapp.paused.pause")}
         </Button>
       </header>
-      <div className="wa__messages" aria-live="polite">
-        {thread.isError ? (
-          <ErrorState error={thread.error} onRetry={() => void thread.refetch()} />
-        ) : !thread.data ? (
-          <LoadingList count={3} avatar={false} />
-        ) : (
-          messages.map((m) => <Bubble key={m.id} message={m} locale={i18n.language} />)
-        )}
-        <div ref={end} />
+
+      <div className="wa__scroll">
+        <div
+          className="wa__messages"
+          ref={list}
+          aria-live="polite"
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            setAway(el.scrollHeight - el.scrollTop - el.clientHeight > el.clientHeight);
+          }}
+        >
+          {thread.isError ? (
+            <ErrorState error={thread.error} onRetry={() => void thread.refetch()} />
+          ) : !thread.data ? (
+            <LoadingList count={3} avatar />
+          ) : (
+            messages.map((m, i) => {
+              const prev = messages[i - 1];
+              const next = messages[i + 1];
+              const newDay = !prev || prev.at.slice(0, 10) !== m.at.slice(0, 10);
+              const grouped = !newDay && sameRun(prev, m);
+              const endsRun = !next || !sameRun(m, next) || next.at.slice(0, 10) !== m.at.slice(0, 10);
+              return (
+                <Fragment key={m.id}>
+                  {newDay && <DayDivider day={m.at}>{dayLabel(t, i18n.language, m.at)}</DayDivider>}
+                  {m.author === "client" ? (
+                    <Message
+                      avatar={<Avatar name={name} />}
+                      author={name}
+                      time={formatTime(i18n.language, m.at)}
+                      grouped={grouped}
+                    >
+                      <MessageText>{m.text}</MessageText>
+                    </Message>
+                  ) : (
+                    <>
+                      {!grouped && <Byline message={m} />}
+                      <Message
+                        own
+                        run={grouped ? (endsRun ? "end" : "mid") : endsRun ? "solo" : "start"}
+                        avatar={null}
+                        author={who(m)}
+                        time={formatTime(i18n.language, m.at)}
+                        grouped={grouped}
+                      >
+                        <MessageText>{m.text}</MessageText>
+                      </Message>
+                      {m.status === "failed" && (
+                        <p className="wa__failed">{t("whatsapp.status.failed", { error: m.error ?? "" })}</p>
+                      )}
+                    </>
+                  )}
+                </Fragment>
+              );
+            })
+          )}
+        </div>
+        <ToLatest shown={away} count={0} mentionsMe={false} label={t("whatsapp.toLatest")} onClick={toEnd} />
       </div>
-      {canAnswer ? (
-        <form className="wa__composer" onSubmit={send}>
-          <Textarea
+
+      <div className="wa__compose">
+        {canAnswer ? (
+          <Composer
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) send(e);
-            }}
-            placeholder={t("whatsapp.answer.placeholder")}
-            aria-label={t("whatsapp.answer.label")}
-            maxLength={4096}
-            rows={2}
+            onChange={setDraft}
+            onSend={send}
+            disabled={act.isPending}
+            label={t("whatsapp.answer.label")}
+            placeholder={t("whatsapp.answer.placeholder", { name })}
+            sendLabel={t("whatsapp.answer.send")}
           />
-          <Button type="submit" variant="primary" disabled={act.isPending || draft.trim() === ""}>
-            {t("whatsapp.answer.send")}
-          </Button>
-        </form>
-      ) : (
-        <p className="wa__closed">
-          <Icon name="clock" /> {t("whatsapp.answer.closed")}
-        </p>
-      )}
+        ) : (
+          <p className="wa__closed">{t("whatsapp.answer.closed")}</p>
+        )}
+      </div>
     </>
   );
 }
 
-const STATUS_MARK: Record<string, string> = { sent: "✓", delivered: "✓✓", read: "✓✓" };
-
-function Bubble({ message: m, locale }: { message: WhatsAppMessage; locale: string }) {
+/** Who wrote a business message: the agent's or person's name, or the WhatsApp Business app. */
+function useWho() {
   const { t } = useTranslation();
-  const ours = m.author !== "client";
-  const who =
+  return (m: WhatsAppMessage) =>
     m.author === "agent"
       ? (m.agentName ?? t("whatsapp.author.agent"))
       : m.author === "person"
         ? (m.userName ?? t("whatsapp.author.person"))
-        : m.author === "phone"
-          ? t("whatsapp.author.phone")
-          : null;
+        : t("whatsapp.author.phone");
+}
+
+/** Who answered, above a run of the business's messages ("Read · Zap ◉"); the time stays under the bubble. */
+function Byline({ message: m }: { message: WhatsAppMessage }) {
+  const { t } = useTranslation();
+  const name = useWho()(m);
   return (
-    <div className="wa__bubble" data-ours={ours ? "" : undefined} data-author={m.author}>
-      {who && <span className="wa__author">{who}</span>}
-      <p className="wa__text">{m.text}</p>
-      <span className="wa__stamp">
-        {clockAt(locale, m.at)}
-        {ours && m.status !== "failed" && (
-          <span
-            className="wa__ticks"
-            role="img"
-            data-read={m.status === "read" ? "" : undefined}
-            aria-label={t(`whatsapp.status.${m.status}`, m.status)}
-          >
-            {STATUS_MARK[m.status] ?? ""}
-          </span>
-        )}
-      </span>
-      {m.status === "failed" && (
-        <span className="wa__failed">{t("whatsapp.status.failed", { error: m.error ?? "" })}</span>
+    <div className="wa__byline">
+      {m.status !== "failed" && <span className="wa__quiet">{t(`whatsapp.status.${m.status}`, m.status)} ·</span>}
+      <strong>{name}</strong>
+      {m.author === "agent" ? (
+        <AgentAvatar agentId={m.agentId ?? undefined} name={name} size="xs" />
+      ) : (
+        <Avatar name={name} size="xs" />
       )}
     </div>
   );
@@ -307,19 +418,19 @@ function SettingsForm({
   const [hours, setHours] = useState(String(pauseHours));
   const save = (e: FormEvent) => {
     e.preventDefault();
-    const n = Number.parseInt(hours, 10);
     act.mutate(
-      { type: "settings", settings: { onPersonReply: mode, ...(mode === "pause_for" ? { pauseHours: n } : {}) } },
       {
-        onSuccess: onDone,
-        onError: (error) => toast.show(errorText(t, error, i18n.language), "error"),
+        type: "settings",
+        settings: { onPersonReply: mode, ...(mode === "pause_for" ? { pauseHours: Number.parseInt(hours, 10) } : {}) },
       },
+      { onSuccess: onDone, onError: (error) => toast.show(errorText(t, error, i18n.language), "error") },
     );
   };
   return (
     <form className="wa__settings" onSubmit={save}>
       <p className="wa__settings-title">{t("whatsapp.settings.title")}</p>
       <Segmented
+        size="sm"
         value={mode}
         onValueChange={setMode}
         label={t("whatsapp.settings.title")}
@@ -343,10 +454,10 @@ function SettingsForm({
         </div>
       )}
       <div className="wa__settings-actions">
-        <Button type="button" variant="ghost" onClick={onDone}>
+        <Button type="button" size="sm" variant="ghost" onClick={onDone}>
           {t("whatsapp.settings.cancel")}
         </Button>
-        <Button type="submit" variant="primary" disabled={act.isPending}>
+        <Button type="submit" size="sm" variant="primary" disabled={act.isPending}>
           {t("whatsapp.settings.save")}
         </Button>
       </div>

@@ -5817,6 +5817,24 @@
     "unread_many": "{{count}} di messaggi non letti",
     "unread_other": "{{count}} messaggi non letti",
     "back": "Torna alle conversazioni",
+    "filter": {
+      "all": "Conversazioni",
+      "unread": "Non letti",
+      "paused": "Agente in pausa"
+    },
+    "searchClear": "Cancella la ricerca",
+    "stats": {
+      "connected": "connesso",
+      "reconnect": "da ricollegare in Connettori",
+      "conversations": "conversazioni",
+      "unread": "non letti",
+      "paused": "agente in pausa in"
+    },
+    "window": {
+      "open": "Risposta libera fino alle {{time}}",
+      "closed": "Fuori dalla finestra di 24 ore"
+    },
+    "toLatest": "Vai ai messaggi più recenti",
     "paused": {
       "short": "Agente in pausa",
       "no": "L'agente risponde",
@@ -5827,7 +5845,7 @@
     },
     "answer": {
       "label": "La tua risposta",
-      "placeholder": "Rispondi come l'azienda",
+      "placeholder": "Messaggio per {{name}}",
       "send": "Invia",
       "closed": "Sono passate più di 24 ore dall'ultimo messaggio del cliente: ora WhatsApp accetta solo un modello."
     },

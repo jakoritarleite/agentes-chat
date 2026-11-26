@@ -5623,6 +5623,24 @@
     "unread_one": "{{count}} ongelezen bericht",
     "unread_other": "{{count}} ongelezen berichten",
     "back": "Terug naar de gesprekken",
+    "filter": {
+      "all": "Gesprekken",
+      "unread": "Ongelezen",
+      "paused": "Agent gepauzeerd"
+    },
+    "searchClear": "Zoekopdracht wissen",
+    "stats": {
+      "connected": "verbonden",
+      "reconnect": "moet opnieuw verbonden worden in Connectors",
+      "conversations": "gesprekken",
+      "unread": "ongelezen",
+      "paused": "agent gepauzeerd in"
+    },
+    "window": {
+      "open": "Vrij antwoorden tot {{time}}",
+      "closed": "Buiten het venster van 24 uur"
+    },
+    "toLatest": "Naar de nieuwste berichten",
     "paused": {
       "short": "Agent gepauzeerd",
       "no": "De agent antwoordt",
@@ -5633,7 +5651,7 @@
     },
     "answer": {
       "label": "Je antwoord",
-      "placeholder": "Antwoorden als het bedrijf",
+      "placeholder": "Bericht aan {{name}}",
       "send": "Verstuur",
       "closed": "Meer dan 24 uur geleden schreef de klant voor het laatst: WhatsApp accepteert nu alleen nog een sjabloon."
     },

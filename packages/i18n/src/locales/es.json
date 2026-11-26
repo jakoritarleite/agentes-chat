@@ -5803,6 +5803,24 @@
     "unread_many": "{{count}} de mensajes sin leer",
     "unread_other": "{{count}} mensajes sin leer",
     "back": "Volver a las conversaciones",
+    "filter": {
+      "all": "Conversaciones",
+      "unread": "No leídas",
+      "paused": "Agente pausado"
+    },
+    "searchClear": "Borrar la búsqueda",
+    "stats": {
+      "connected": "conectado",
+      "reconnect": "hay que reconectar en Conectores",
+      "conversations": "conversaciones",
+      "unread": "no leídas",
+      "paused": "agente pausado en"
+    },
+    "window": {
+      "open": "Respuesta libre hasta {{time}}",
+      "closed": "Fuera de la ventana de 24 horas"
+    },
+    "toLatest": "Ir a los mensajes más recientes",
     "paused": {
       "short": "Agente pausado",
       "no": "El agente responde",
@@ -5813,7 +5831,7 @@
     },
     "answer": {
       "label": "Tu respuesta",
-      "placeholder": "Responder como la empresa",
+      "placeholder": "Mensaje para {{name}}",
       "send": "Enviar",
       "closed": "Pasaron más de 24 horas desde el último mensaje del cliente: WhatsApp ahora solo acepta una plantilla."
     },

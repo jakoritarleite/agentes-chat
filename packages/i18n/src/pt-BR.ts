@@ -5945,6 +5945,24 @@ export const ptBR = {
     unread_one: "{{count}} mensagem não lida",
     unread_other: "{{count}} mensagens não lidas",
     back: "Voltar para as conversas",
+    filter: {
+      all: "Conversas",
+      unread: "Não lidas",
+      paused: "Agente pausado",
+    },
+    searchClear: "Limpar a busca",
+    stats: {
+      connected: "conectado",
+      reconnect: "precisa reconectar em Conectores",
+      conversations: "conversas",
+      unread: "não lidas",
+      paused: "agente pausado em",
+    },
+    window: {
+      open: "Resposta livre até {{time}}",
+      closed: "Fora da janela de 24 horas",
+    },
+    toLatest: "Ir para as últimas mensagens",
     paused: {
       short: "Agente pausado",
       no: "O agente responde",
@@ -5955,7 +5973,7 @@ export const ptBR = {
     },
     answer: {
       label: "Sua resposta",
-      placeholder: "Responder como a empresa",
+      placeholder: "Mensagem para {{name}}",
       send: "Enviar",
       closed: "Mais de 24 horas desde a última mensagem do cliente: agora o WhatsApp só aceita um modelo.",
     },

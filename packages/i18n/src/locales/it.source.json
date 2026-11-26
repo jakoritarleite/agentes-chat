@@ -13768,6 +13768,42 @@
   "whatsapp.back": {
     "value": "Back to the conversations"
   },
+  "whatsapp.filter.all": {
+    "value": "Conversations"
+  },
+  "whatsapp.filter.unread": {
+    "value": "Unread"
+  },
+  "whatsapp.filter.paused": {
+    "value": "Agent paused"
+  },
+  "whatsapp.searchClear": {
+    "value": "Clear the search"
+  },
+  "whatsapp.stats.connected": {
+    "value": "connected"
+  },
+  "whatsapp.stats.reconnect": {
+    "value": "needs reconnecting in Connectors"
+  },
+  "whatsapp.stats.conversations": {
+    "value": "conversations"
+  },
+  "whatsapp.stats.unread": {
+    "value": "unread"
+  },
+  "whatsapp.stats.paused": {
+    "value": "agent paused in"
+  },
+  "whatsapp.window.open": {
+    "value": "Free answer until {{time}}"
+  },
+  "whatsapp.window.closed": {
+    "value": "Outside the 24-hour window"
+  },
+  "whatsapp.toLatest": {
+    "value": "Go to the latest messages"
+  },
   "whatsapp.paused.short": {
     "value": "Agent paused"
   },
@@ -13790,7 +13826,7 @@
     "value": "Your answer"
   },
   "whatsapp.answer.placeholder": {
-    "value": "Answer as the business"
+    "value": "Message to {{name}}"
   },
   "whatsapp.answer.send": {
     "value": "Send"

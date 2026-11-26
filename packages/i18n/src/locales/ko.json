@@ -5391,6 +5391,24 @@
     "you": "나: {{text}}",
     "unread_other": "읽지 않은 메시지 {{count}}개",
     "back": "대화 목록으로 돌아가기",
+    "filter": {
+      "all": "대화",
+      "unread": "읽지 않음",
+      "paused": "에이전트 일시 중지"
+    },
+    "searchClear": "검색 지우기",
+    "stats": {
+      "connected": "연결됨",
+      "reconnect": "커넥터에서 다시 연결 필요",
+      "conversations": "대화",
+      "unread": "읽지 않음",
+      "paused": "에이전트 일시 중지"
+    },
+    "window": {
+      "open": "{{time}}까지 자유롭게 답장",
+      "closed": "24시간 답장 기간 밖"
+    },
+    "toLatest": "최신 메시지로 이동",
     "paused": {
       "short": "에이전트 일시 중지됨",
       "no": "에이전트가 응답합니다",
@@ -5401,7 +5419,7 @@
     },
     "answer": {
       "label": "내 답장",
-      "placeholder": "회사 이름으로 답장",
+      "placeholder": "{{name}}에게 메시지",
       "send": "보내기",
       "closed": "고객이 마지막으로 메시지를 보낸 지 24시간이 넘었습니다. 이제 WhatsApp은 템플릿만 받습니다."
     },

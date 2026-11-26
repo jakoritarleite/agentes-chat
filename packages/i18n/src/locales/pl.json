@@ -6030,6 +6030,24 @@
     "unread_many": "{{count}} nieprzeczytanych wiadomości",
     "unread_other": "{{count}} nieprzeczytanych wiadomości",
     "back": "Wróć do rozmów",
+    "filter": {
+      "all": "Rozmowy",
+      "unread": "Nieprzeczytane",
+      "paused": "Agent wstrzymany"
+    },
+    "searchClear": "Wyczyść wyszukiwanie",
+    "stats": {
+      "connected": "połączono",
+      "reconnect": "wymaga ponownego połączenia w Łącznikach",
+      "conversations": "rozmowy",
+      "unread": "nieprzeczytane",
+      "paused": "agent wstrzymany w"
+    },
+    "window": {
+      "open": "Wolna odpowiedź do {{time}}",
+      "closed": "Poza 24-godzinnym oknem"
+    },
+    "toLatest": "Przejdź do najnowszych wiadomości",
     "paused": {
       "short": "Agent wstrzymany",
       "no": "Agent odpowiada",
@@ -6040,7 +6058,7 @@
     },
     "answer": {
       "label": "Twoja odpowiedź",
-      "placeholder": "Odpowiedz jako firma",
+      "placeholder": "Wiadomość do {{name}}",
       "send": "Wyślij",
       "closed": "Od ostatniej wiadomości klienta minęło ponad 24 godziny: WhatsApp przyjmuje teraz tylko szablon."
     },

@@ -5597,6 +5597,24 @@
     "unread_one": "{{count}} okunmamış mesaj",
     "unread_other": "{{count}} okunmamış mesaj",
     "back": "Konuşmalara dön",
+    "filter": {
+      "all": "Sohbetler",
+      "unread": "Okunmamış",
+      "paused": "Agent duraklatıldı"
+    },
+    "searchClear": "Aramayı temizle",
+    "stats": {
+      "connected": "bağlı",
+      "reconnect": "Bağlayıcılar'da yeniden bağlanmalı",
+      "conversations": "sohbet",
+      "unread": "okunmamış",
+      "paused": "agent duraklatıldı"
+    },
+    "window": {
+      "open": "{{time}} saatine kadar serbest yanıt",
+      "closed": "24 saatlik pencerenin dışında"
+    },
+    "toLatest": "En son mesajlara git",
     "paused": {
       "short": "Ajan duraklatıldı",
       "no": "Ajan yanıtlıyor",
@@ -5607,7 +5625,7 @@
     },
     "answer": {
       "label": "Yanıtınız",
-      "placeholder": "İşletme olarak yanıtla",
+      "placeholder": "{{name}} kişisine mesaj",
       "send": "Gönder",
       "closed": "Müşterinin son mesajının üzerinden 24 saatten fazla geçti: WhatsApp artık yalnızca bir şablon kabul ediyor."
     },

@@ -115,8 +115,9 @@ test("the list shows each client, the agent's answer, the unread count and a pau
   expect(screen().getByText("Prosa (+55 35 99999-0000)")).toBeTruthy();
   expect(screen().getByText("Marina")).toBeTruthy();
   expect(screen().getByText("+5511900001111")).toBeTruthy();
-  expect(screen().getByText("2")).toBeTruthy();
-  expect(screen().getByText("Agente pausado")).toBeTruthy();
+  expect(screen().getByLabelText("2 mensagens não lidas")).toBeTruthy();
+  // The paused agent shows on its row (and names the filter above the list).
+  expect(document.querySelector(".wa__row .ac-chip")?.textContent).toBe("Agente pausado");
 });
 
 test("a thread says who answered, and a person's answer is sent from it", async () => {
@@ -124,7 +125,7 @@ test("a thread says who answered, and a person's answer is sent from it", async 
   await act(async () => fireEvent.click(screen().getByText("Marina")));
   await settle(6);
   expect(screen().getByText("Vocês entregam no centro?")).toBeTruthy();
-  expect(screen().getByText("Zap")).toBeTruthy();
+  expect(document.querySelector(".wa__byline")?.textContent).toContain("Zap");
   const box = screen().getByLabelText("Sua resposta");
   await act(async () => fireEvent.change(box, { target: { value: "Até as 22h!" } }));
   await act(async () => fireEvent.click(screen().getByRole("button", { name: "Enviar" })));
@@ -150,4 +151,16 @@ test("a client past 24 hours can't get free text, opening an unread one reads it
 test("without a number the tab says how to connect one", async () => {
   await open(false);
   expect(screen().getByText("Nenhum número de WhatsApp ainda")).toBeTruthy();
+});
+
+test("the filters above the list keep only the unread conversations, or the ones where the agent is paused", async () => {
+  await open();
+  const rows = () => [...document.querySelectorAll(".wa__row .wa__name")].map((n) => n.textContent);
+  expect(rows()).toEqual(["Marina", "+5511900001111"]);
+  await act(async () => fireEvent.click(screen().getByRole("radio", { name: /Não lidas/ })));
+  expect(rows()).toEqual(["+5511900001111"]);
+  await act(async () => fireEvent.click(screen().getByRole("radio", { name: /Agente pausado/ })));
+  expect(rows()).toEqual(["+5511900001111"]);
+  await act(async () => fireEvent.click(screen().getByRole("radio", { name: /Conversas/ })));
+  expect(rows()).toEqual(["Marina", "+5511900001111"]);
 });

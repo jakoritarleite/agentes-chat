@@ -5809,6 +5809,24 @@
     "unread_many": "{{count}} de messages non lus",
     "unread_other": "{{count}} messages non lus",
     "back": "Retour aux conversations",
+    "filter": {
+      "all": "Discussions",
+      "unread": "Non lus",
+      "paused": "Agent en pause"
+    },
+    "searchClear": "Effacer la recherche",
+    "stats": {
+      "connected": "connecté",
+      "reconnect": "à reconnecter dans Connecteurs",
+      "conversations": "discussions",
+      "unread": "non lues",
+      "paused": "agent en pause dans"
+    },
+    "window": {
+      "open": "Réponse libre jusqu'à {{time}}",
+      "closed": "Hors de la fenêtre de 24 heures"
+    },
+    "toLatest": "Aller aux derniers messages",
     "paused": {
       "short": "Agent en pause",
       "no": "L'agent répond",
@@ -5819,7 +5837,7 @@
     },
     "answer": {
       "label": "Votre réponse",
-      "placeholder": "Répondre au nom de l'entreprise",
+      "placeholder": "Message à {{name}}",
       "send": "Envoyer",
       "closed": "Plus de 24 heures se sont écoulées depuis le dernier message du client : WhatsApp n'accepte désormais qu'un modèle."
     },

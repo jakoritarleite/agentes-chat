@@ -5413,6 +5413,24 @@
     "you": "Anda: {{text}}",
     "unread_other": "{{count}} pesan belum dibaca",
     "back": "Kembali ke percakapan",
+    "filter": {
+      "all": "Percakapan",
+      "unread": "Belum dibaca",
+      "paused": "Agen dijeda"
+    },
+    "searchClear": "Hapus pencarian",
+    "stats": {
+      "connected": "terhubung",
+      "reconnect": "perlu disambungkan ulang di Konektor",
+      "conversations": "percakapan",
+      "unread": "belum dibaca",
+      "paused": "agen dijeda di"
+    },
+    "window": {
+      "open": "Balasan bebas sampai {{time}}",
+      "closed": "Di luar jendela 24 jam"
+    },
+    "toLatest": "Ke pesan terbaru",
     "paused": {
       "short": "Agen dijeda",
       "no": "Agen membalas",
@@ -5423,7 +5441,7 @@
     },
     "answer": {
       "label": "Balasan Anda",
-      "placeholder": "Balas sebagai bisnis",
+      "placeholder": "Pesan untuk {{name}}",
       "send": "Kirim",
       "closed": "Sudah lebih dari 24 jam sejak klien terakhir menulis: WhatsApp kini hanya menerima templat."
     },

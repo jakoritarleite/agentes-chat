@@ -5395,6 +5395,24 @@
     "you": "你：{{text}}",
     "unread_other": "{{count}} 条未读消息",
     "back": "返回对话列表",
+    "filter": {
+      "all": "会话",
+      "unread": "未读",
+      "paused": "智能体已暂停"
+    },
+    "searchClear": "清除搜索",
+    "stats": {
+      "connected": "已连接",
+      "reconnect": "需要在连接器中重新连接",
+      "conversations": "会话",
+      "unread": "未读",
+      "paused": "智能体已暂停"
+    },
+    "window": {
+      "open": "{{time}} 前可自由回复",
+      "closed": "超出 24 小时窗口"
+    },
+    "toLatest": "前往最新消息",
     "paused": {
       "short": "智能助手已暂停",
       "no": "智能助手会回复",
@@ -5405,7 +5423,7 @@
     },
     "answer": {
       "label": "你的回复",
-      "placeholder": "以商家身份回复",
+      "placeholder": "发给 {{name}} 的消息",
       "send": "发送",
       "closed": "距离客户上次发消息已超过 24 小时：WhatsApp 现在只允许发送模板消息。"
     },

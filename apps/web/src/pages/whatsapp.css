@@ -1,61 +1,75 @@
-/* The WhatsApp tab (ADR 0243): the conversations on the left, the open one on the right; one column on a phone. */
+/*
+ * The WhatsApp tab (ADR 0243): the conversations on the left, the open one on the right, read as the app's chats
+ * read (Message, DayDivider, Composer, ToLatest). One column on a phone, the list or the open conversation.
+ */
 .wa {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) 1fr;
+  height: 100%;
+  min-height: 0;
+}
+
+.wa__side {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  height: 100%;
-  padding: var(--page-top, var(--space-3)) var(--page-x, var(--space-3)) 0;
+  border-inline-end: 1px solid var(--line);
 }
 
-.wa__body {
-  display: grid;
-  grid-template-columns: minmax(240px, 320px) 1fr;
-  gap: var(--space-3);
-  flex: 1;
-  min-height: 0;
-  margin-top: var(--space-3);
-}
-
-.wa__list {
+.wa__side-top {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  min-height: 0;
+  padding: var(--space-3);
+}
+
+.wa__side-empty {
+  padding: 0 var(--space-3);
 }
 
 .wa__rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
+  flex: 1;
   min-height: 0;
+  margin: 0;
+  padding: 0 var(--space-2) var(--space-2);
+  overflow-y: auto;
+  list-style: none;
 }
 
 .wa__row {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: var(--space-2);
   width: 100%;
   padding: var(--space-2);
   border: 0;
-  border-radius: var(--radius-item, 8px);
+  border-radius: var(--radius-item, 10px);
   background: none;
   color: var(--ink);
   text-align: start;
   cursor: pointer;
+  transition: background-color 120ms ease;
 }
 
-.wa__row:hover {
-  background: var(--sunken);
+@media (hover: hover) and (pointer: fine) {
+  .wa__row:hover {
+    background: var(--sunken);
+  }
 }
 
 .wa__row[aria-current="true"] {
   background: var(--raised);
-  box-shadow: inset 0 0 0 1px var(--line);
 }
 
-.wa__row-top,
-.wa__row-bottom {
+.wa__row-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wa__row-line {
   display: flex;
   align-items: center;
   gap: var(--space-1);
@@ -63,16 +77,15 @@
 }
 
 .wa__name {
-  flex: 1;
-  min-width: 0;
   overflow: hidden;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 500;
 }
 
-.wa__row[data-unread] .wa__name {
-  font-weight: 700;
+.wa__time {
+  margin-inline-start: auto;
+  flex-shrink: 0;
 }
 
 .wa__time,
@@ -90,43 +103,62 @@
   white-space: nowrap;
 }
 
-.wa__chip {
-  padding: 0 6px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-full, 999px);
-  color: var(--muted);
-  font-size: 0.78em;
-  white-space: nowrap;
+.wa__row[data-unread] .wa__snippet {
+  color: var(--ink);
 }
 
-.wa__badge {
-  min-width: 1.4em;
-  padding: 0 5px;
-  border-radius: var(--radius-full, 999px);
-  background: var(--primary);
-  color: var(--bg);
-  font-size: 0.78em;
-  font-weight: 700;
-  text-align: center;
-}
-
-.wa__thread {
+.wa__main {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg, 12px);
-  background: var(--raised);
 }
 
-.wa__pick {
-  margin: auto;
+.wa__stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.86em;
 }
 
-.wa__thread-head {
+.wa__stat strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.wa__stat--number {
+  color: var(--ink);
+}
+
+.wa__dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  vertical-align: 1px;
+}
+
+.wa__stat[data-tone="ok"] .wa__dot {
+  background: var(--ok);
+}
+
+.wa__stat[data-tone="warn"] .wa__dot {
+  background: var(--danger);
+}
+
+.wa__stats-end {
+  margin-inline-start: auto;
+}
+
+.wa__head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--line);
@@ -137,94 +169,66 @@
 }
 
 .wa__who {
-  flex: 1;
   display: flex;
+  flex: 1;
   flex-direction: column;
   min-width: 0;
 }
 
-.wa__messages {
+.wa__who-line {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.wa__who-name {
+  margin-inline-end: var(--space-1);
+}
+
+.wa__scroll {
+  display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: var(--space-2);
+  min-height: 0;
+}
+
+.wa__messages {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-2);
 }
 
-.wa__bubble {
+.wa__byline {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  max-width: min(70ch, 78%);
-  align-self: flex-start;
-  padding: var(--space-2) var(--space-2) 4px;
-  border-radius: var(--radius-lg, 12px);
-  background: var(--sunken);
-  color: var(--ink);
-}
-
-.wa__bubble[data-ours] {
-  align-self: flex-end;
-  background: var(--own-bubble, var(--sunken));
-}
-
-.wa__author {
-  color: var(--muted);
-  font-size: 0.78em;
-  font-weight: 600;
-}
-
-.wa__bubble[data-author="agent"] .wa__author {
-  color: var(--primary);
-}
-
-.wa__text {
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.wa__stamp {
-  align-self: flex-end;
-  color: var(--muted);
-  font-size: 0.74em;
-}
-
-.wa__ticks {
-  margin-inline-start: 4px;
-}
-
-.wa__ticks[data-read] {
-  color: var(--primary);
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: var(--space-2);
+  padding-inline-end: var(--space-1);
+  font-size: 0.86em;
 }
 
 .wa__failed {
+  margin: 2px 0 0;
   color: var(--danger);
   font-size: 0.82em;
+  text-align: end;
 }
 
-.wa__composer {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3) var(--space-3);
-  border-top: 1px solid var(--line);
-}
-
-.wa__composer > :first-child {
-  flex: 1;
+.wa__compose {
+  padding: 0 var(--space-3) var(--space-3);
 }
 
 .wa__closed {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
   margin: 0;
-  padding: var(--space-2) var(--space-3) var(--space-3);
-  border-top: 1px solid var(--line);
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-lg, 12px);
   color: var(--muted);
+  font-size: 0.9em;
+  text-align: center;
 }
 
 .wa__settings {
@@ -232,10 +236,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  margin-top: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg, 12px);
+  border-bottom: 1px solid var(--line);
+  background: var(--sunken);
 }
 
 .wa__settings-title {
@@ -248,7 +251,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  max-width: 14em;
+  max-width: 12em;
 }
 
 .wa__settings-actions {
@@ -258,19 +261,24 @@
 }
 
 @media (max-width: 720px) {
-  .wa__body {
+  .wa {
     grid-template-columns: 1fr;
   }
 
-  .wa__body:has(.wa__thread-head) .wa__list {
+  .wa[data-open] .wa__side,
+  .wa:not([data-open]) .wa__main {
     display: none;
   }
 
-  .wa__body:not(:has(.wa__thread-head)) .wa__thread {
-    display: none;
+  .wa__side {
+    border-inline-end: 0;
   }
 
   .wa__back {
     display: inline-flex;
+  }
+
+  .wa__stats {
+    display: none;
   }
 }

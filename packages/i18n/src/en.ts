@@ -6093,6 +6093,24 @@ export const en = {
     unread_one: "{{count}} unread message",
     unread_other: "{{count}} unread messages",
     back: "Back to the conversations",
+    filter: {
+      all: "Conversations",
+      unread: "Unread",
+      paused: "Agent paused",
+    },
+    searchClear: "Clear the search",
+    stats: {
+      connected: "connected",
+      reconnect: "needs reconnecting in Connectors",
+      conversations: "conversations",
+      unread: "unread",
+      paused: "agent paused in",
+    },
+    window: {
+      open: "Free answer until {{time}}",
+      closed: "Outside the 24-hour window",
+    },
+    toLatest: "Go to the latest messages",
     paused: {
       short: "Agent paused",
       no: "The agent answers",
@@ -6103,7 +6121,7 @@ export const en = {
     },
     answer: {
       label: "Your answer",
-      placeholder: "Answer as the business",
+      placeholder: "Message to {{name}}",
       send: "Send",
       closed: "More than 24 hours since the client last wrote: WhatsApp only takes a template now.",
     },
