@@ -5,6 +5,7 @@ import {
   answerWhatsAppCheck,
   createWebhookEndpoint,
   ensureWebhookEndpoint,
+  ForbiddenError,
   ForbiddenSignatureError,
   HOOK_LIMIT_PER_IP,
   handleComposioWebhook,
@@ -15,6 +16,7 @@ import {
   NotFoundError,
   openConnectorMedia,
   receiveRoutineHook,
+  sendWhatsAppWithKey,
   setWebhookSecret,
   ValidationError,
   WEBHOOK_PROVIDERS,
@@ -142,6 +144,46 @@ export function registerWebhookReceiver(api: OpenAPIHono, deps: AppDeps) {
       return c.text(challenge, 200);
     } catch (error) {
       if (error instanceof NotFoundError) return c.json({ error: "not found" }, 404);
+      throw error;
+    }
+  });
+  // The business's own scripts sending through its number with the connection's key (ADR 0243 §11).
+  api.post("/webhooks/whatsapp/:connectionId/send", async (c) => {
+    const ip = requestLimitIp(c.req.raw.headers, deps.config.TRUSTED_PROXIES);
+    if (!(await deps.adapters.rateLimiter.consume(`whatsapp-send-ip:${ip}`, HOOK_LIMIT_PER_IP)).allowed) {
+      c.header("retry-after", "60");
+      return c.json({ error: "rate limited" }, 429);
+    }
+    const raw = await readWebhookText(c.req.raw, 64_000);
+    if (raw === null) return c.json({ error: "too large" }, 413);
+    let input: { to?: unknown; text?: unknown; onlyIfClientLast?: unknown };
+    try {
+      input = JSON.parse(raw);
+    } catch {
+      return c.json({ error: "invalid body" }, 400);
+    }
+    if (typeof input.to !== "string" || typeof input.text !== "string") {
+      return c.json({ error: "to and text are required" }, 400);
+    }
+    const key = c.req.header("authorization")?.replace(/^Bearer\s+/i, "") ?? null;
+    try {
+      const result = await sendWhatsAppWithKey(
+        {
+          db: deps.db,
+          keyWrappers: [deps.adapters.keyWrapper, ...deps.adapters.legacyKeyWrappers],
+          http: deps.extras?.http,
+          pubsub: deps.adapters.pubsub,
+          app: connectorOAuthApps(deps.config).whatsapp,
+        },
+        c.req.param("connectionId"),
+        key,
+        { to: input.to, text: input.text, onlyIfClientLast: input.onlyIfClientLast === true },
+      );
+      return c.json(result, 200);
+    } catch (error) {
+      if (error instanceof NotFoundError) return c.json({ error: "not found" }, 404);
+      if (error instanceof ForbiddenError) return c.json({ error: "invalid key" }, 401);
+      if (error instanceof ValidationError) return c.json({ error: error.message, code: error.code }, 400);
       throw error;
     }
   });

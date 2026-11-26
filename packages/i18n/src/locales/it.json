@@ -5843,6 +5843,14 @@
       "total": "Totale",
       "note": "Nota: {{note}}"
     },
+    "sendKey": {
+      "title": "I tuoi script",
+      "help": "I tuoi script (l'avviso di stato di un ordine) inviano da questo numero con questo indirizzo e questa chiave, come Authorization: Bearer. Tieni la chiave segreta.",
+      "address": "Indirizzo",
+      "key": "Chiave",
+      "copy": "Copia",
+      "copied": "Copiato"
+    },
     "paused": {
       "short": "Agente in pausa",
       "no": "L'agente risponde",
@@ -5858,6 +5866,7 @@
       "closed": "Sono passate più di 24 ore dall'ultimo messaggio del cliente: ora WhatsApp accetta solo un modello."
     },
     "author": {
+      "automation": "Avviso automatico",
       "agent": "Agente",
       "person": "Qualcuno del team",
       "phone": "App WhatsApp Business"

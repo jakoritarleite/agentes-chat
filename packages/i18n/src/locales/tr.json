@@ -5622,6 +5622,14 @@
       "total": "Toplam",
       "note": "Not: {{note}}"
     },
+    "sendKey": {
+      "title": "Betikleriniz",
+      "help": "Kendi betikleriniz (bir siparişin durum bildirimi) bu adres ve anahtarla, Authorization: Bearer olarak, bu numara üzerinden gönderir. Anahtarı gizli tutun.",
+      "address": "Adres",
+      "key": "Anahtar",
+      "copy": "Kopyala",
+      "copied": "Kopyalandı"
+    },
     "paused": {
       "short": "Ajan duraklatıldı",
       "no": "Ajan yanıtlıyor",
@@ -5637,6 +5645,7 @@
       "closed": "Müşterinin son mesajının üzerinden 24 saatten fazla geçti: WhatsApp artık yalnızca bir şablon kabul ediyor."
     },
     "author": {
+      "automation": "Otomatik bildirim",
       "agent": "Ajan",
       "person": "Ekipten biri",
       "phone": "WhatsApp Business uygulaması"

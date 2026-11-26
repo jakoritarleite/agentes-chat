@@ -5970,6 +5970,14 @@ export const ptBR = {
       total: "Total",
       note: "Observação: {{note}}",
     },
+    sendKey: {
+      title: "Seus scripts",
+      help: "Seus próprios scripts (o aviso de status de um pedido) enviam por este número com este endereço e esta chave, como Authorization: Bearer. Guarde a chave em segredo.",
+      address: "Endereço",
+      key: "Chave",
+      copy: "Copiar",
+      copied: "Copiado",
+    },
     paused: {
       short: "Agente pausado",
       no: "O agente responde",
@@ -5985,6 +5993,7 @@ export const ptBR = {
       closed: "Mais de 24 horas desde a última mensagem do cliente: agora o WhatsApp só aceita um modelo.",
     },
     author: {
+      automation: "Aviso automático",
       agent: "Agente",
       person: "Alguém da equipe",
       phone: "App do WhatsApp Business",

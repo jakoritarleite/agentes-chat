@@ -28,6 +28,7 @@ import { AgentAvatar } from "@/components/AgentAvatar";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { ToLatest } from "@/components/ToLatest";
+import { copyText } from "@/lib/context-menu";
 import { useToast } from "@/lib/toast";
 import "./whatsapp.css";
 
@@ -143,6 +144,8 @@ export function WhatsAppPage() {
         {settingsOpen && number.canManage && (
           <SettingsForm
             orgId={org.id}
+            connectionId={number.connectionId}
+            sendKey={number.sendKey}
             onPersonReply={number.settings.onPersonReply}
             pauseHours={number.settings.pauseHours}
             onDone={() => setSettingsOpen(false)}
@@ -417,7 +420,9 @@ function useWho() {
       ? (m.agentName ?? t("whatsapp.author.agent"))
       : m.author === "person"
         ? (m.userName ?? t("whatsapp.author.person"))
-        : t("whatsapp.author.phone");
+        : m.author === "automation"
+          ? t("whatsapp.author.automation")
+          : t("whatsapp.author.phone");
 }
 
 /** Who answered, above a run of the business's messages ("Read · Zap ◉"); the time stays under the bubble. */
@@ -439,11 +444,15 @@ function Byline({ message: m }: { message: WhatsAppMessage }) {
 
 function SettingsForm({
   orgId,
+  connectionId,
+  sendKey,
   onPersonReply,
   pauseHours,
   onDone,
 }: {
   orgId: string;
+  connectionId: string;
+  sendKey: string | null;
   onPersonReply: WhatsAppOnPersonReply;
   pauseHours: number;
   onDone: () => void;
@@ -490,6 +499,9 @@ function SettingsForm({
           <span aria-hidden="true">{t("whatsapp.settings.hours")}</span>
         </div>
       )}
+      {sendKey && (
+        <SendKey address={`${window.location.origin}/api/webhooks/whatsapp/${connectionId}/send`} sendKey={sendKey} />
+      )}
       <div className="wa__settings-actions">
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>
           {t("whatsapp.settings.cancel")}
@@ -499,5 +511,30 @@ function SettingsForm({
         </Button>
       </div>
     </form>
+  );
+}
+
+/** The address and key the business's own scripts send through the number with (an order's status notice). */
+function SendKey({ address, sendKey }: { address: string; sendKey: string }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const copy = (text: string) => void copyText(text, () => toast.show(t("whatsapp.sendKey.copied")));
+  return (
+    <div className="wa__sendkey">
+      <p className="wa__settings-title">{t("whatsapp.sendKey.title")}</p>
+      <p className="wa__quiet">{t("whatsapp.sendKey.help")}</p>
+      <div className="wa__sendkey-row">
+        <Input readOnly value={address} aria-label={t("whatsapp.sendKey.address")} />
+        <Button type="button" size="sm" onClick={() => copy(address)}>
+          {t("whatsapp.sendKey.copy")}
+        </Button>
+      </div>
+      <div className="wa__sendkey-row">
+        <Input readOnly type="password" value={sendKey} aria-label={t("whatsapp.sendKey.key")} />
+        <Button type="button" size="sm" onClick={() => copy(sendKey)}>
+          {t("whatsapp.sendKey.copy")}
+        </Button>
+      </div>
+    </div>
   );
 }

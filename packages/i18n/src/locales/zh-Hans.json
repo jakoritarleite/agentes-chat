@@ -5419,6 +5419,14 @@
       "total": "合计",
       "note": "备注：{{note}}"
     },
+    "sendKey": {
+      "title": "你的脚本",
+      "help": "你自己的脚本（订单状态通知）使用此地址和密钥（作为 Authorization: Bearer）通过这个号码发送。请妥善保管密钥。",
+      "address": "地址",
+      "key": "密钥",
+      "copy": "复制",
+      "copied": "已复制"
+    },
     "paused": {
       "short": "智能助手已暂停",
       "no": "智能助手会回复",
@@ -5434,6 +5442,7 @@
       "closed": "距离客户上次发消息已超过 24 小时：WhatsApp 现在只允许发送模板消息。"
     },
     "author": {
+      "automation": "自动通知",
       "agent": "智能助手",
       "person": "团队中的某人",
       "phone": "WhatsApp Business 应用"

@@ -6057,6 +6057,14 @@
       "total": "Razem",
       "note": "Uwaga: {{note}}"
     },
+    "sendKey": {
+      "title": "Twoje skrypty",
+      "help": "Twoje własne skrypty (powiadomienie o statusie zamówienia) wysyłają przez ten numer z tym adresem i kluczem, jako Authorization: Bearer. Zachowaj klucz w tajemnicy.",
+      "address": "Adres",
+      "key": "Klucz",
+      "copy": "Kopiuj",
+      "copied": "Skopiowano"
+    },
     "paused": {
       "short": "Agent wstrzymany",
       "no": "Agent odpowiada",
@@ -6072,6 +6080,7 @@
       "closed": "Od ostatniej wiadomości klienta minęło ponad 24 godziny: WhatsApp przyjmuje teraz tylko szablon."
     },
     "author": {
+      "automation": "Automatyczne powiadomienie",
       "agent": "Agent",
       "person": "Ktoś z zespołu",
       "phone": "Aplikacja WhatsApp Business"

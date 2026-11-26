@@ -5415,6 +5415,14 @@
       "total": "합계",
       "note": "메모: {{note}}"
     },
+    "sendKey": {
+      "title": "내 스크립트",
+      "help": "직접 만든 스크립트(주문 상태 알림)는 이 주소와 키를 Authorization: Bearer로 사용해 이 번호로 보냅니다. 키는 비밀로 유지하세요.",
+      "address": "주소",
+      "key": "키",
+      "copy": "복사",
+      "copied": "복사됨"
+    },
     "paused": {
       "short": "에이전트 일시 중지됨",
       "no": "에이전트가 응답합니다",
@@ -5430,6 +5438,7 @@
       "closed": "고객이 마지막으로 메시지를 보낸 지 24시간이 넘었습니다. 이제 WhatsApp은 템플릿만 받습니다."
     },
     "author": {
+      "automation": "자동 알림",
       "agent": "에이전트",
       "person": "팀의 누군가",
       "phone": "WhatsApp Business 앱"

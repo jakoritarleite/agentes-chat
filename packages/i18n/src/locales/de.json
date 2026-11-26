@@ -5646,6 +5646,14 @@
       "total": "Gesamt",
       "note": "Notiz: {{note}}"
     },
+    "sendKey": {
+      "title": "Deine Skripte",
+      "help": "Deine eigenen Skripte (die Statusmeldung einer Bestellung) senden über diese Nummer mit dieser Adresse und diesem Schlüssel, als Authorization: Bearer. Halte den Schlüssel geheim.",
+      "address": "Adresse",
+      "key": "Schlüssel",
+      "copy": "Kopieren",
+      "copied": "Kopiert"
+    },
     "paused": {
       "short": "Agent pausiert",
       "no": "Der Agent antwortet",
@@ -5661,6 +5669,7 @@
       "closed": "Seit der letzten Nachricht des Kunden sind mehr als 24 Stunden vergangen: WhatsApp akzeptiert jetzt nur noch eine Vorlage."
     },
     "author": {
+      "automation": "Automatische Benachrichtigung",
       "agent": "Agent",
       "person": "Jemand aus dem Team",
       "phone": "WhatsApp-Business-App"

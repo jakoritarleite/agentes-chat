@@ -24,6 +24,7 @@ const inbox: WhatsAppInbox = {
     status: "active",
     settings: { onPersonReply: "pause", pauseHours: 12 },
     canManage: true,
+    sendKey: "fixture-send-key",
   },
   conversations: [
     {

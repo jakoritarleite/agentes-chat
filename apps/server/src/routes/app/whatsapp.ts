@@ -1,3 +1,4 @@
+import { connectorOAuthApps } from "@agenteschat/config";
 import {
   answerWhatsAppClient,
   markWhatsAppRead,
@@ -22,7 +23,7 @@ import {
 } from "./context";
 
 const tags = ["WhatsApp"];
-const Author = z.enum(["client", "agent", "person", "phone"]);
+const Author = z.enum(["client", "agent", "person", "phone", "automation"]);
 const Pause = z
   .object({
     since: z.string().nullable(),
@@ -44,6 +45,7 @@ export function whatsappRoutes(deps: AppDeps) {
     keyWrappers: [deps.adapters.keyWrapper, ...deps.adapters.legacyKeyWrappers],
     http: deps.extras?.http,
     pubsub: deps.adapters.pubsub,
+    app: connectorOAuthApps(deps.config).whatsapp,
   };
 
   app.openapi(
@@ -65,6 +67,10 @@ export function whatsappRoutes(deps: AppDeps) {
                   status: z.string(),
                   settings: Settings,
                   canManage: z.boolean(),
+                  sendKey: z.string().nullable().openapi({
+                    description:
+                      "The key the business's own scripts send with (`POST /api/webhooks/whatsapp/{connectionId}/send`); null unless the viewer manages connectors.",
+                  }),
                 })
                 .nullable()
                 .openapi({ description: "Null: no number is connected through this server's Meta app." }),

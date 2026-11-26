@@ -6118,6 +6118,14 @@ export const en = {
       total: "Total",
       note: "Note: {{note}}",
     },
+    sendKey: {
+      title: "Your scripts",
+      help: "Your own scripts (an order's status notice) send through this number with this address and key, as Authorization: Bearer. Keep the key secret.",
+      address: "Address",
+      key: "Key",
+      copy: "Copy",
+      copied: "Copied",
+    },
     paused: {
       short: "Agent paused",
       no: "The agent answers",
@@ -6133,6 +6141,7 @@ export const en = {
       closed: "More than 24 hours since the client last wrote: WhatsApp only takes a template now.",
     },
     author: {
+      automation: "Automatic notice",
       agent: "Agent",
       person: "Someone in the team",
       phone: "WhatsApp Business app",

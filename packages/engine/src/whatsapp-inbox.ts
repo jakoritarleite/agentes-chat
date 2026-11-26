@@ -1,8 +1,11 @@
+import { timingSafeEqual } from "node:crypto";
 import type { PubSub } from "@agenteschat/adapters";
 import { and, type Database, desc, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
 import { type ConnectorConnection, type ConnectorDeps, openConnectionSecret } from "./connectors/connections";
+import type { NativeApp } from "./connectors/native/types";
 import { NativeError } from "./connectors/native/types";
 import {
+  conversationByNumber,
   DEFAULT_WHATSAPP_SETTINGS,
   ON_PERSON_REPLY,
   type OnPersonReply,
@@ -10,10 +13,11 @@ import {
   sendWhatsApp,
   type WhatsAppCartItem,
   whatsappAgentAnswers,
+  whatsappSendKey,
   whatsappSettingsOf,
   windowOpen,
 } from "./connectors/native/whatsapp";
-import { NotFoundError, ValidationError } from "./errors";
+import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishListChanged } from "./events";
 import { can, requirePermission } from "./organizations";
 
@@ -25,7 +29,11 @@ import { can, requirePermission } from "./organizations";
 
 const { connectorConnections, whatsappConversations, whatsappMessages, whatsappSettings, agents, users } = schema;
 
-export type WhatsAppInboxDeps = Pick<ConnectorDeps, "db" | "keyWrappers" | "http"> & { pubsub?: PubSub };
+export type WhatsAppInboxDeps = Pick<ConnectorDeps, "db" | "keyWrappers" | "http"> & {
+  pubsub?: PubSub;
+  /** This server's Meta app: the number's send key is shown to who manages connectors. */
+  app?: NativeApp;
+};
 
 /** Messages a thread shows, the newest ones. */
 const THREAD_MAX = 300;
@@ -56,7 +64,7 @@ const pauseOf = (c: { agentPausedAt: Date | null; agentPausedUntil: Date | null 
 
 /** The tab's list: the number, its settings, and its conversations, the most recent first, with the last message. */
 export async function whatsappInbox(
-  deps: Pick<WhatsAppInboxDeps, "db">,
+  deps: Pick<WhatsAppInboxDeps, "db" | "app">,
   actorId: string,
   orgId: string,
   now = new Date(),
@@ -108,6 +116,8 @@ export async function whatsappInbox(
       status: connection.status,
       settings: await whatsappSettingsOf(deps.db, connection.id),
       canManage: can(membership, "manage_connectors"),
+      /** For the business's own scripts (`POST /api/webhooks/whatsapp/{connectionId}/send`): who manages only. */
+      sendKey: can(membership, "manage_connectors") && deps.app ? whatsappSendKey(deps.app, connection.id) : null,
     },
     conversations: rows.map((c) => {
       const m = lastOf.get(c.id);
@@ -284,4 +294,67 @@ export async function updateWhatsAppSettings(
 /** Whether the workspace has a WhatsApp number to show the tab for (the sidebar offers it only then). */
 export async function hasWhatsAppNumber(db: Database, orgId: string) {
   return (await whatsappConnectionOf(db, orgId)) !== null;
+}
+
+/**
+ * The business's own scripts sending through the number (`POST /api/webhooks/whatsapp/{connectionId}/send`): an
+ * order's status notice, kept in the conversation as `automation`. The key is the connection's (`whatsappSendKey`),
+ * compared in constant time. `onlyIfClientLast`: nothing goes when the business already wrote last (someone answered
+ * the client meanwhile), and the answer says what it wrote. Past the 24-hour window, or the same words within
+ * minutes, it is refused like any answer.
+ */
+export async function sendWhatsAppWithKey(
+  deps: WhatsAppInboxDeps & { app?: NativeApp },
+  connectionId: string,
+  key: string | null,
+  input: { to: string; text: string; onlyIfClientLast?: boolean },
+): Promise<
+  { sent: true; messageId: string | null } | { sent: false; reason: "business_wrote_last"; text: string | null }
+> {
+  const [connection] = /^[0-9a-f-]{36}$/i.test(connectionId)
+    ? await deps.db
+        .select()
+        .from(connectorConnections)
+        .where(
+          and(
+            eq(connectorConnections.id, connectionId),
+            eq(connectorConnections.connector, "whatsapp"),
+            isNull(connectorConnections.revokedAt),
+          ),
+        )
+    : [];
+  if (!deps.app || !connection) throw new NotFoundError("No WhatsApp number is listening here");
+  const expected = whatsappSendKey(deps.app, connection.id);
+  if (!key || key.length !== expected.length || !timingSafeEqual(Buffer.from(key), Buffer.from(expected))) {
+    throw new ForbiddenError("This key doesn't send through this number");
+  }
+  const text = input.text.trim();
+  if (text.length === 0 || text.length > 4096) throw new ValidationError("A message has 1 to 4,096 characters");
+  if (input.onlyIfClientLast) {
+    const conversation = await conversationByNumber(deps.db, connection.id, input.to);
+    const [last] = conversation
+      ? await deps.db
+          .select({ author: whatsappMessages.author, text: whatsappMessages.text })
+          .from(whatsappMessages)
+          .where(eq(whatsappMessages.conversationId, conversation.id))
+          .orderBy(desc(whatsappMessages.at))
+          .limit(1)
+      : [];
+    if (last && last.author !== "client") return { sent: false, reason: "business_wrote_last", text: last.text };
+  }
+  const secret = await openConnectionSecret(deps.keyWrappers, connection);
+  if (!secret) throw new ValidationError("The WhatsApp number needs reconnecting in Connectors", "connector.gone");
+  try {
+    const { wamid } = await sendWhatsApp(
+      { db: deps.db, http: deps.http ?? fetch, secret, connection },
+      input.to,
+      { kind: "text", text },
+      { author: "automation" },
+    );
+    await publishListChanged(deps.pubsub, connection.orgId, "whatsapp");
+    return { sent: true, messageId: wamid };
+  } catch (error) {
+    if (error instanceof NativeError) throw new ValidationError(error.message, error.code);
+    throw error;
+  }
 }

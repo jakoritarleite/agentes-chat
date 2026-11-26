@@ -317,6 +317,22 @@
   max-width: 12em;
 }
 
+.wa__sendkey {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+}
+
+.wa__sendkey-row {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.wa__sendkey-row > :first-child {
+  flex: 1;
+}
+
 .wa__settings-actions {
   display: flex;
   gap: var(--space-1);

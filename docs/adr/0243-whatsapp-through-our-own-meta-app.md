@@ -25,6 +25,8 @@ WhatsApp connects through Composio (ADR 0107), and that way only sends: the Clou
 
 10. **A catalog cart names its items from the business's Meta catalog.** Meta sends a cart's items by their id in the catalog (`retailer_id`), with the catalog's id. The connector asks Meta for those items' names with the number's token (`GET /{catalog}/products`, filtered by the ids), keeps them an hour per catalog, writes them into the message's text for agents ("2× Tabasco [es1] (24.90 BRL)") and keeps the cart as data (`whatsapp_messages.items`, migration `0356`) for the tab, which shows it as a list with the total and the note. Reading a catalog needs a token that may (the catalog given to the system user, `catalog_management`); without it, or on any refusal, the items keep their ids.
 
+11. **The business's own scripts send through the number.** `POST /api/webhooks/whatsapp/{connectionId}/send`, with `Authorization: Bearer {key}` and `{to, text, onlyIfClientLast?}`: an order's status notice from a script, kept in the conversation as `automation` ("Automatic notice"), refused past the 24-hour window or as a repeat like any answer. The key is the HMAC of the connection's id under the app's secret (`whatsappSendKey`), never stored, shown in the tab's settings to who manages connectors; `onlyIfClientLast` holds a notice back when the business already wrote last, and says what it wrote. A client's number matches their conversation with or without Brazil's ninth digit (`waIdVariants`): WhatsApp keeps many older numbers without it, and businesses write them with it.
+
 ## Consequences
 
 - A server with the app shows one WhatsApp in the store, ours; the Composio one comes back if the app is removed. Connections made through Composio keep working.

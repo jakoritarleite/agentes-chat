@@ -10,6 +10,7 @@ import {
   handleWhatsAppWebhook,
   openConnectionSecret,
   type ToolContext,
+  waIdVariants,
   whatsappVerifyToken,
 } from "../src";
 import { routineLineCap } from "../src/routine-events";
@@ -438,4 +439,11 @@ test("connecting the same number again keeps its conversations and points Meta a
   });
   const hooks = meta.calls.filter((c) => c.path === `${APP.clientId}/subscriptions`);
   expect(hooks.at(-1)?.query.get("callback_url")).toBe(`https://chat.example.com/api/webhooks/whatsapp/${again.id}`);
+});
+
+test("a Brazilian mobile number is the same client with or without the ninth digit; other numbers stay as written", () => {
+  expect(waIdVariants("+55 35 99978-8656")).toEqual(["5535999788656", "553599788656"]);
+  expect(waIdVariants("553599788656")).toEqual(["553599788656", "5535999788656"]);
+  expect(waIdVariants("553534215000")).toEqual(["553534215000"]);
+  expect(waIdVariants("14155550123")).toEqual(["14155550123"]);
 });

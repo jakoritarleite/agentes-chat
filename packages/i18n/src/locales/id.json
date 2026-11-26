@@ -5437,6 +5437,14 @@
       "total": "Jumlah",
       "note": "Catatan: {{note}}"
     },
+    "sendKey": {
+      "title": "Skrip Anda",
+      "help": "Skrip Anda sendiri (pemberitahuan status pesanan) mengirim lewat nomor ini dengan alamat dan kunci ini, sebagai Authorization: Bearer. Jaga kerahasiaan kunci.",
+      "address": "Alamat",
+      "key": "Kunci",
+      "copy": "Salin",
+      "copied": "Disalin"
+    },
     "paused": {
       "short": "Agen dijeda",
       "no": "Agen membalas",
@@ -5452,6 +5460,7 @@
       "closed": "Sudah lebih dari 24 jam sejak klien terakhir menulis: WhatsApp kini hanya menerima templat."
     },
     "author": {
+      "automation": "Pemberitahuan otomatis",
       "agent": "Agen",
       "person": "Seseorang dari tim",
       "phone": "Aplikasi WhatsApp Business"

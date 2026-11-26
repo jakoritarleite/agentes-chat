@@ -9221,7 +9221,7 @@ export interface PhoneDeviceInput {
 // ── WhatsApp tab (ADR 0243) ─────────────────────────────────────────────────
 
 /** Who wrote a WhatsApp message: the client, an agent, a person in the app, or the WhatsApp Business app. */
-export type WhatsAppAuthor = "client" | "agent" | "person" | "phone";
+export type WhatsAppAuthor = "client" | "agent" | "person" | "phone" | "automation";
 /** What a person's answer does to the agent on a conversation. */
 export type WhatsAppOnPersonReply = "pause" | "pause_for" | "keep";
 
@@ -9254,6 +9254,8 @@ export interface WhatsAppInbox {
     status: string;
     settings: WhatsAppSettings;
     canManage: boolean;
+    /** The key the business's own scripts send through the number with; null unless the viewer manages connectors. */
+    sendKey: string | null;
   } | null;
   conversations: WhatsAppConversation[];
 }

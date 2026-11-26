@@ -5648,6 +5648,14 @@
       "total": "Totaal",
       "note": "Notitie: {{note}}"
     },
+    "sendKey": {
+      "title": "Je scripts",
+      "help": "Je eigen scripts (de statusmelding van een bestelling) versturen via dit nummer met dit adres en deze sleutel, als Authorization: Bearer. Houd de sleutel geheim.",
+      "address": "Adres",
+      "key": "Sleutel",
+      "copy": "Kopiëren",
+      "copied": "Gekopieerd"
+    },
     "paused": {
       "short": "Agent gepauzeerd",
       "no": "De agent antwoordt",
@@ -5663,6 +5671,7 @@
       "closed": "Meer dan 24 uur geleden schreef de klant voor het laatst: WhatsApp accepteert nu alleen nog een sjabloon."
     },
     "author": {
+      "automation": "Automatische melding",
       "agent": "Agent",
       "person": "Iemand uit het team",
       "phone": "WhatsApp Business-app"

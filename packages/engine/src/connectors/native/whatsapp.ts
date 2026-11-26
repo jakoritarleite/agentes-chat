@@ -112,6 +112,13 @@ export const whatsappWebhookPath = (connectionId: string) => `/api/webhooks/what
  * The `hub.verify_token` of a connection: derived from the app's secret, so it is never stored, and the same when
  * Meta checks the address while the connection is still being saved.
  */
+/**
+ * The key the business's own scripts send through this number with (`POST …/whatsapp/{connection}/send`): derived
+ * from the app's secret like the verify token, never stored, shown to who manages connectors.
+ */
+export const whatsappSendKey = (app: NativeApp, connectionId: string) =>
+  createHmac("sha256", app.clientSecret).update(`whatsapp-send|${connectionId}`).digest("base64url");
+
 export const whatsappVerifyToken = (app: NativeApp, connectionId: string) =>
   createHmac("sha256", app.clientSecret).update(`whatsapp-verify|${connectionId}`).digest("hex");
 
@@ -397,7 +404,39 @@ async function moveStatus(db: Database, connection: NativeConnection, s: WaStatu
 export const windowOpen = (lastClientAt: Date | null, now = new Date()) =>
   lastClientAt !== null && now.getTime() - lastClientAt.getTime() < WHATSAPP_WINDOW_MS;
 
-type Author = { author: "agent"; agentId: string } | { author: "person"; userId: string };
+type Author =
+  | { author: "agent"; agentId: string }
+  | { author: "person"; userId: string }
+  /** The business's own scripts through the number's send key (`whatsappSendKey`): an order's status notice. */
+  | { author: "automation" };
+
+/**
+ * The ways one Brazilian mobile number is written: with and without the ninth digit after the area code. WhatsApp
+ * keeps many older numbers without it (553599788656) while the business writes them with it (5535999788656): both
+ * are the same client and the same conversation.
+ */
+export function waIdVariants(to: string): string[] {
+  const d = digits(to);
+  const br = /^55(\d{2})(\d{8,9})$/.exec(d);
+  if (!br) return [d];
+  const [, area, rest] = br as unknown as [string, string, string];
+  if (rest.length === 9 && rest.startsWith("9")) return [d, `55${area}${rest.slice(1)}`];
+  if (rest.length === 8 && /^[6-9]/.test(rest)) return [d, `55${area}9${rest}`];
+  return [d];
+}
+
+/** A client's conversation by any way their number is written (`waIdVariants`). */
+export async function conversationByNumber(db: Database, connectionId: string, to: string) {
+  const [row] = await db
+    .select()
+    .from(whatsappConversations)
+    .where(
+      and(eq(whatsappConversations.connectionId, connectionId), inArray(whatsappConversations.waId, waIdVariants(to))),
+    )
+    .orderBy(desc(whatsappConversations.lastMessageAt))
+    .limit(1);
+  return row ?? null;
+}
 
 /** Sends a message to a client and keeps it in their conversation (refused past the 24-hour window for free text). */
 export async function sendWhatsApp(
@@ -408,14 +447,12 @@ export async function sendWhatsApp(
   now = new Date(),
 ) {
   const { db, http, secret, connection } = means;
-  const waId = digits(to);
-  if (waId.length < 8) throw new NativeError("connector.refused", `"${to}" isn't a WhatsApp number.`);
+  if (digits(to).length < 8) throw new NativeError("connector.refused", `"${to}" isn't a WhatsApp number.`);
   if (!connection.accountId)
     throw new NativeError("connector.needs_reconnect", "The WhatsApp number isn't known: reconnect it.");
-  const [existing] = await db
-    .select()
-    .from(whatsappConversations)
-    .where(and(eq(whatsappConversations.connectionId, connection.id), eq(whatsappConversations.waId, waId)));
+  const existing = await conversationByNumber(db, connection.id, to);
+  // The number as WhatsApp knows this client, when they wrote before; else as given.
+  const waId = existing?.waId ?? digits(to);
   if (existing && message.kind === "text") {
     // Two runs of the same agent (a routine's and a chat's) once sent a client the same summary 14 s apart, each
     // past the team's "already done" check: the same words to the same client within minutes go once.
@@ -425,7 +462,7 @@ export async function sendWhatsApp(
       .where(
         and(
           eq(whatsappMessages.conversationId, existing.id),
-          inArray(whatsappMessages.author, ["agent", "person", "phone"]),
+          inArray(whatsappMessages.author, ["agent", "person", "phone", "automation"]),
           eq(whatsappMessages.text, message.text.slice(0, TEXT_MAX)),
           sql`${whatsappMessages.at} > ${new Date(now.getTime() - REPEAT_MS)}`,
         ),
@@ -504,6 +541,7 @@ const AUTHORS: Record<string, string> = {
   agent: "the agent",
   person: "a person in the app",
   phone: "the WhatsApp Business app",
+  automation: "an automatic notice",
 };
 
 const sent = (what: string, wamid: string | null): ToolOutput => ({
@@ -559,7 +597,7 @@ const tools: Record<string, NativeTool> = {
         .where(
           and(
             eq(whatsappMessages.connectionId, call.connection.id),
-            eq(whatsappConversations.waId, digits(str(input.to))),
+            inArray(whatsappConversations.waId, waIdVariants(str(input.to))),
           ),
         )
         .orderBy(desc(whatsappMessages.at))

@@ -13819,6 +13819,24 @@
   "whatsapp.cart.note": {
     "value": "Note: {{note}}"
   },
+  "whatsapp.sendKey.title": {
+    "value": "Your scripts"
+  },
+  "whatsapp.sendKey.help": {
+    "value": "Your own scripts (an order's status notice) send through this number with this address and key, as Authorization: Bearer. Keep the key secret."
+  },
+  "whatsapp.sendKey.address": {
+    "value": "Address"
+  },
+  "whatsapp.sendKey.key": {
+    "value": "Key"
+  },
+  "whatsapp.sendKey.copy": {
+    "value": "Copy"
+  },
+  "whatsapp.sendKey.copied": {
+    "value": "Copied"
+  },
   "whatsapp.paused.short": {
     "value": "Agent paused"
   },
@@ -13848,6 +13866,9 @@
   },
   "whatsapp.answer.closed": {
     "value": "More than 24 hours since the client last wrote: WhatsApp only takes a template now."
+  },
+  "whatsapp.author.automation": {
+    "value": "Automatic notice"
   },
   "whatsapp.author.agent": {
     "value": "Agent"
