@@ -761,10 +761,13 @@ export const whatsapp: NativeService = {
    * Once stored: the business account sends its events to this app (`subscribed_apps`), and, where the internet
    * reaches this server, the app's webhook points at this connection's address with its fields.
    */
-  async connected(secret, connection, http, publicBase, app) {
+  async connected(secret, connection, http, publicBase, app, publicUrl) {
     if (!secret.wabaId || !app) return undefined;
     await graph(http, tokenOf(secret), `${secret.wabaId}/subscribed_apps`, { method: "POST" }, true);
-    if (!publicBase) return undefined;
+    // Meta checks the address itself as the webhook is set, so an https address is tried even where this server
+    // can't tell the internet reaches it: one behind Tailscale Funnel resolves to its tailnet address from inside.
+    const base = publicBase ?? (publicUrl?.startsWith("https://") ? publicUrl : null);
+    if (!base) return undefined;
     await graph(
       http,
       appToken(app),
@@ -773,7 +776,7 @@ export const whatsapp: NativeService = {
         method: "POST",
         query: {
           object: "whatsapp_business_account",
-          callback_url: `${publicBase.replace(/\/$/, "")}${whatsappWebhookPath(connection.id)}`,
+          callback_url: `${base.replace(/\/$/, "")}${whatsappWebhookPath(connection.id)}`,
           verify_token: whatsappVerifyToken(app, connection.id),
           fields: "messages,smb_message_echoes",
         },

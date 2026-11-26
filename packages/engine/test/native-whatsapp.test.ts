@@ -418,3 +418,24 @@ test("a cart's items are named from the business's catalog when Meta lets the to
   const closed = await deliver(meta.http, row.id, cart("wamid.c2", "cat_closed"));
   expect(closed.heard[0]?.text).toStartWith("[catalog order, 2 items] 2× es1 (24.90 BRL)");
 });
+
+test("connecting the same number again keeps its conversations and points Meta at the new connection, even behind a tailnet name", async () => {
+  const meta = fakeGraph();
+  await world(meta.http);
+  const first = await connect(meta.http);
+  await deliver(meta.http, first.id, fromClient("wamid.in1", "Oi"));
+  await f.db.insert(schema.whatsappSettings).values({ connectionId: first.id, orgId: f.org.id, onPersonReply: "keep" });
+  // From inside a tailnet the server's own name resolves to a private address: it can't tell the internet reaches it.
+  const tailnet = { ...deps(meta.http), resolveHost: async () => ["100.93.153.103"] };
+  const again = await createApiKeyConnection(tailnet, f.owner.id, f.org.id, { connector: "whatsapp", apiKey: TOKEN });
+  expect(again.id).not.toBe(first.id);
+  const [conversation] = await f.db.select().from(schema.whatsappConversations);
+  expect(conversation?.connectionId).toBe(again.id);
+  expect((await f.db.select().from(schema.whatsappMessages))[0]?.connectionId).toBe(again.id);
+  expect((await f.db.select().from(schema.whatsappSettings))[0]).toMatchObject({
+    connectionId: again.id,
+    onPersonReply: "keep",
+  });
+  const hooks = meta.calls.filter((c) => c.path === `${APP.clientId}/subscriptions`);
+  expect(hooks.at(-1)?.query.get("callback_url")).toBe(`https://chat.example.com/api/webhooks/whatsapp/${again.id}`);
+});

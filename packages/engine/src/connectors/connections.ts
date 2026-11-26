@@ -34,7 +34,17 @@ import {
 } from "./personal";
 import { presetForServer } from "./presets";
 
-const { connectorConnections, oauthStates, agentScopes, agents, approvalRules, githubAppInstallations } = schema;
+const {
+  connectorConnections,
+  oauthStates,
+  agentScopes,
+  agents,
+  approvalRules,
+  githubAppInstallations,
+  whatsappConversations,
+  whatsappMessages,
+  whatsappSettings,
+} = schema;
 
 export type ConnectorConnection = typeof connectorConnections.$inferSelect;
 
@@ -368,6 +378,13 @@ async function storeConnection(
       await tx.update(agentScopes).set({ connectionId: row.id }).where(eq(agentScopes.connectionId, previous.id));
       // "Aprovar sempre" (and the git proxy's grants through it) moves with them: Reconectar never asks again.
       await tx.update(approvalRules).set({ connectionId: row.id }).where(eq(approvalRules.connectionId, previous.id));
+      // The same WhatsApp number connected again keeps its conversations and settings (ADR 0243): they are the
+      // number's, not the token's. Another number starts its own.
+      if (input.connector === "whatsapp" && previous.accountId && previous.accountId === row.accountId) {
+        for (const table of [whatsappConversations, whatsappMessages, whatsappSettings]) {
+          await tx.update(table).set({ connectionId: row.id }).where(eq(table.connectionId, previous.id));
+        }
+      }
     }
     // A custom server writes its own rows (`connector.custom_connected`, custom.ts).
     if (!input.connector.startsWith("custom:")) {
@@ -511,7 +528,7 @@ async function nativeConnected(deps: ConnectorDeps, connection: ConnectorConnect
     ? deps.publicUrl
     : null;
   const next = await service
-    .connected(secret, connection, nativeHttp(deps), base, deps.oauthApps?.[connection.connector])
+    .connected(secret, connection, nativeHttp(deps), base, deps.oauthApps?.[connection.connector], deps.publicUrl)
     .catch(() => undefined);
   if (!next) return connection;
   const wrapper = deps.keyWrappers[0];

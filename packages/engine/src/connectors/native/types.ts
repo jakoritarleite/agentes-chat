@@ -111,6 +111,8 @@ export interface NativeService {
     http: typeof fetch,
     publicBase: string | null,
     app?: NativeApp,
+    /** `PUBLIC_URL` as configured, even where this server can't tell the internet reaches it (`publicBase` null). */
+    publicUrl?: string,
   ): Promise<ConnectionSecret | undefined>;
 }
 
