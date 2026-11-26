@@ -19,15 +19,17 @@ const PHOTO = "00000000-0000-4000-8000-000000000004";
 const now = Date.now();
 const ago = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
 
+const number: NonNullable<WhatsAppInbox["number"]> = {
+  connectionId: "00000000-0000-4000-8000-0000000000c1",
+  label: "Prosa (+55 35 99999-0000)",
+  status: "active",
+  settings: { onPersonReply: "pause", pauseHours: 12, catalogId: null, productLink: null },
+  canManage: true,
+  sendKey: "fixture-send-key",
+};
+
 const inbox: WhatsAppInbox = {
-  number: {
-    connectionId: "00000000-0000-4000-8000-0000000000c1",
-    label: "Prosa (+55 35 99999-0000)",
-    status: "active",
-    settings: { onPersonReply: "pause", pauseHours: 12, catalogId: null, productLink: null },
-    canManage: true,
-    sendKey: "fixture-send-key",
-  },
+  number,
   conversations: [
     {
       id: ADA,
@@ -283,6 +285,164 @@ test("a photo shows from our server with its caption under it; one on its way ho
   expect(document.querySelector(".wa__messages")?.textContent).not.toMatch(/\[photo\]|\[sticker\]/);
 });
 
+/**
+ * The worst a real number sends (break-ui): a 25-letter profile name (WhatsApp's limit), a name of emoji and accents, a
+ * busy unread count, a caption with an unbroken link, a phone screenshot and a panorama, and a party order with
+ * Meta-length product names and ids, prices in the thousands and a long note.
+ */
+const LONG = "00000000-0000-4000-8000-00000000d0d0";
+const EMOJI = "00000000-0000-4000-8000-00000000e0e0";
+const LINK = "https://www.instagram.com/p/C8xYz12AbCdEfGh/?igsh=MTd4bHk2ZGVxZ3VxbmJ4cA==";
+const CAKE =
+  "Bolo de Chocolate Belga com Recheio de Brigadeiro Gourmet, Morangos Frescos e Cobertura de Ganache (3 kg)";
+const worstInbox: WhatsAppInbox = {
+  number: {
+    ...number,
+    label: "Doceria Dona Zélia Encomendas e Festas (+55 11 99999-0000)",
+    settings: {
+      onPersonReply: "pause_for",
+      pauseHours: 168,
+      catalogId: "2346941899427745",
+      productLink: "https://www.doceria-dona-zelia-encomendas.com.br/cardapio/produtos?utm_source=whatsapp",
+    },
+  },
+  conversations: [
+    {
+      id: LONG,
+      waId: "5511987654321",
+      name: "Maria Eduarda Albuquerque",
+      lastMessageAt: ago(1),
+      last: {
+        author: "client",
+        kind: "image",
+        text: `Quero igual a esse, mas com três andares ${LINK}`,
+        status: "received",
+      },
+      unread: 128,
+      canAnswer: true,
+      agentPaused: { since: ago(30), until: new Date(now + 12 * 3600_000).toISOString() },
+    },
+    {
+      id: EMOJI,
+      waId: "351912345678",
+      name: "🌸 Zélia Doces & Festas 🍰",
+      lastMessageAt: ago(60 * 24 * 40),
+      last: { author: "phone", kind: "sticker", text: null, status: "read" },
+      unread: 0,
+      canAnswer: false,
+      agentPaused: null,
+    },
+    ...inbox.conversations,
+  ],
+};
+
+const worstThreads: Record<string, WhatsAppThread> = {
+  ...threads,
+  [LONG]: {
+    conversation: {
+      id: LONG,
+      waId: "5511987654321",
+      name: "Maria Eduarda Albuquerque",
+      canAnswer: true,
+      answerUntil: new Date(now + 23 * 3600_000).toISOString(),
+      agentPaused: { since: ago(30), until: new Date(now + 12 * 3600_000).toISOString() },
+    },
+    messages: [
+      {
+        ...pictureMessage("00000000-0000-4000-8000-000000000011", 9),
+        kind: "image",
+        text: `Quero igual a esse, mas com três andares e as flores em lilás, para a festa de 15 anos da minha filha no dia 14 de dezembro. Dá para entregar em Alphaville? ${LINK}`,
+        media: { state: "ready", width: 1080, height: 2400 },
+      },
+      {
+        ...pictureMessage("00000000-0000-4000-8000-000000000012", 8),
+        kind: "image",
+        text: null,
+        media: { state: "ready", width: 4000, height: 900 },
+      },
+      {
+        ...pictureMessage("00000000-0000-4000-8000-000000000013", 7),
+        kind: "order",
+        media: null,
+        text: "[catalog order, 12 items] · note: Sem lactose em tudo, por favor! A entrega é no salão de festas do condomínio, bloco C, falar com o Seu Antônio na portaria a partir das 15h.",
+        items: [
+          { id: "bolo-chocolate-belga-3kg", name: CAKE, quantity: 2, price: 489.9, currency: "BRL" },
+          ...Array.from({ length: 9 }, (_, i) => ({
+            id: `doce-${i + 1}`,
+            name: `Brigadeiro Gourmet ${["Pistache", "Belga", "Ninho com Nutella", "Maracujá", "Café", "Churros", "Limão Siciliano", "Coco Queimado", "Paçoca"][i]} (cento)`,
+            quantity: 10 + i,
+            price: 189.9,
+            currency: "BRL",
+          })),
+          {
+            id: "sku-2024-kit-festa-15-anos-lilas-completo-com-toalhas-e-arranjos",
+            name: null,
+            quantity: 1,
+            price: 1290,
+            currency: "BRL",
+          },
+          { id: "vela-15", name: "Vela 15", quantity: 1, price: null, currency: "BRL" },
+        ],
+      },
+      {
+        ...pictureMessage("00000000-0000-4000-8000-000000000014", 6),
+        author: "agent",
+        agentId: "00000000-0000-4000-8000-0000000000a9",
+        agentName: "Atendente da Doceria Dona Zélia",
+        status: "failed",
+        error:
+          "(#131047) Re-engagement message: more than 24 hours have passed since the customer last replied to this number.",
+        kind: "text",
+        media: null,
+        text: "Recebemos seu pedido! O total ficou em R$ 26.197,20 e a entrega em Alphaville sai por R$ 45,00.",
+      },
+    ],
+  },
+  [EMOJI]: {
+    conversation: {
+      id: EMOJI,
+      waId: "351912345678",
+      name: "🌸 Zélia Doces & Festas 🍰",
+      canAnswer: false,
+      answerUntil: null,
+      agentPaused: null,
+    },
+    messages: [
+      {
+        ...pictureMessage("00000000-0000-4000-8000-000000000015", 60 * 24 * 40),
+        author: "phone",
+        status: "read",
+        kind: "sticker",
+        text: null,
+        media: { state: "ready", width: 512, height: 512 },
+      },
+    ],
+  },
+};
+
+test("the worst a number sends keeps every word: long names, a caption with a link, a party order, odd pictures", async () => {
+  const state = seedState({ whatsapp: { inbox: worstInbox, threads: worstThreads } });
+  await renderApp(`/org/${ORG_ID}/whatsapp`, { api: createFakeApi(state) });
+  await settle(8);
+  expect(screen().getByText("Maria Eduarda Albuquerque")).toBeTruthy();
+  expect(screen().getByLabelText("128 mensagens não lidas")).toBeTruthy();
+  // A photo by its word with the caption after it; a sticker the business sent from the phone, as its own.
+  expect(snippets().slice(0, 2)).toEqual([
+    `Foto · Quero igual a esse, mas com três andares ${LINK}`,
+    "Você: Figurinha",
+  ]);
+  await act(async () => fireEvent.click(screen().getByText("Maria Eduarda Albuquerque")));
+  await settle(6);
+  expect(screen().getByText(CAKE)).toBeTruthy();
+  // 2 × 489,90 + (10 + … + 18) × 189,90 + 1.290,00, the item without a price adding nothing.
+  expect(document.querySelector(".wa__cart-total")?.textContent).toContain("26.197,20");
+  expect(document.querySelectorAll(".wa__picture")).toHaveLength(2);
+  await act(async () => fireEvent.click(screen().getByRole("button", { name: "Configurações" })));
+  expect((screen().getByRole("textbox", { name: "Link dos produtos" }) as HTMLInputElement).value).toContain(
+    "doceria-dona-zelia",
+  );
+});
+
 test("the settings take the catalog's id as digits and the product link, and save them with the rest", async () => {
   const state = await open();
   await act(async () => fireEvent.click(screen().getByRole("button", { name: "Configurações" })));
@@ -294,12 +454,19 @@ test("the settings take the catalog's id as digits and the product link, and sav
       target: { value: " https://prosa.example.com/cardapio " },
     }),
   );
+  await act(async () => fireEvent.click(screen().getByRole("radio", { name: "Pausar por algumas horas" })));
+  expect(screen().getByLabelText("horas")).toBeTruthy();
   await act(async () => fireEvent.click(screen().getByRole("button", { name: "Salvar" })));
   await settle(4);
   expect(called(state, "whatsapp.settings")).toEqual([
     [
       ORG_ID,
-      { onPersonReply: "pause", catalogId: "2346941899427745", productLink: "https://prosa.example.com/cardapio" },
+      {
+        onPersonReply: "pause_for",
+        pauseHours: 12,
+        catalogId: "2346941899427745",
+        productLink: "https://prosa.example.com/cardapio",
+      },
     ],
   ]);
 });

@@ -21,13 +21,17 @@ import {
   DayDivider,
   EmptyState,
   Field,
+  FormActions,
+  FormStack,
   Input,
   Message,
   MessageText,
+  Radio,
+  RadioGroup,
   SearchField,
   Segmented,
 } from "@agenteschat/ui";
-import { type CSSProperties, type FormEvent, Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type FormEvent, Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MESSAGE_STICKER } from "@/chat/ChatMedia";
 import { AgentAvatar } from "@/components/AgentAvatar";
@@ -178,29 +182,35 @@ function ConversationRow({
   const { t, i18n } = useTranslation();
   const said = c.last ? whatsappPreview(t, c.last) : "";
   const snippet = !c.last || c.last.author === "client" ? said : t("whatsapp.you", { text: said });
+  // The app's conversation row (a MediaRow): the face and the name with its time on one line, the last message and
+  // what the row says of the agent under them at the row's full width.
   return (
     <button
       type="button"
-      className="wa__row"
+      className="wa__row ac-mediarow"
       aria-current={selected ? "true" : undefined}
       data-unread={c.unread > 0 ? "" : undefined}
       onClick={onOpen}
     >
-      <Avatar name={nameOf(c)} size="md" />
-      <span className="wa__row-body">
-        <span className="wa__row-line">
-          <span className="wa__name">{nameOf(c)}</span>
-          {c.agentPaused && <Chip tone="waiting">{t("whatsapp.paused.short")}</Chip>}
-          <span className="wa__time">{clockAt(i18n.language, c.lastMessageAt)}</span>
-        </span>
+      <span className="ac-mediarow__face">
+        <Avatar name={nameOf(c)} size="md" />
+      </span>
+      <span className="ac-mediarow__head">
+        <b className="wa__name">{nameOf(c)}</b>
+      </span>
+      <small className="ac-mediarow__end wa__time">{clockAt(i18n.language, c.lastMessageAt)}</small>
+      <span className="ac-mediarow__body">
         <span className="wa__row-line">
           <span className="wa__snippet">{snippet}</span>
           {c.unread > 0 && (
-            <CountBadge className="sidebar__unread" aria-label={t("whatsapp.unread", { count: c.unread })}>
-              {c.unread}
-            </CountBadge>
+            <span className="ac-captail">
+              <CountBadge className="sidebar__unread" aria-label={t("whatsapp.unread", { count: c.unread })}>
+                {c.unread}
+              </CountBadge>
+            </span>
           )}
         </span>
+        {c.agentPaused && <Chip tone="waiting">{t("whatsapp.paused.short")}</Chip>}
       </span>
     </button>
   );
@@ -274,10 +284,27 @@ function Thread({
           aria-label={t("whatsapp.back")}
           onClick={onBack}
         />
-        <Avatar name={name} size="md" />
-        <div className="wa__who">
-          <div className="wa__who-line">
-            <strong className="wa__who-name">{name}</strong>
+        <div className="wa__who ac-mediarow">
+          <span className="ac-mediarow__face">
+            <Avatar name={name} size="md" />
+          </span>
+          <span className="ac-mediarow__head">
+            <b>{name}</b>
+            {conversation.name && <span className="ac-mediarow__meta">{shownNumber(conversation.waId)}</span>}
+          </span>
+          <span className="ac-mediarow__end ac-mediarow__end--wrap">
+            <Button
+              size="sm"
+              variant={pause ? "primary" : "default"}
+              disabled={act.isPending}
+              onClick={() =>
+                act.mutate({ type: "pause", conversationId: conversation.id, paused: !pause }, { onError: failed })
+              }
+            >
+              {pause ? t("whatsapp.paused.resume") : t("whatsapp.paused.pause")}
+            </Button>
+          </span>
+          <span className="ac-mediarow__body wa__chips">
             {pause ? (
               <Chip tone="waiting">
                 {pause.until
@@ -292,19 +319,8 @@ function Thread({
             ) : (
               !canAnswer && <Chip>{t("whatsapp.window.closed")}</Chip>
             )}
-          </div>
-          <span className="wa__quiet">{shownNumber(conversation.waId)}</span>
+          </span>
         </div>
-        <Button
-          size="sm"
-          variant={pause ? "primary" : "default"}
-          disabled={act.isPending}
-          onClick={() =>
-            act.mutate({ type: "pause", conversationId: conversation.id, paused: !pause }, { onError: failed })
-          }
-        >
-          {pause ? t("whatsapp.paused.resume") : t("whatsapp.paused.pause")}
-        </Button>
       </header>
 
       <div className="wa__scroll">
@@ -526,6 +542,12 @@ function SettingsForm({
   const [hours, setHours] = useState(String(settings.pauseHours));
   const [catalogId, setCatalogId] = useState(settings.catalogId ?? "");
   const [productLink, setProductLink] = useState(settings.productLink ?? "");
+  const id = useId();
+  const modes: [WhatsAppOnPersonReply, string][] = [
+    ["pause", t("whatsapp.settings.pause")],
+    ["pause_for", t("whatsapp.settings.pauseFor")],
+    ["keep", t("whatsapp.settings.keep")],
+  ];
   const save = (e: FormEvent) => {
     e.preventDefault();
     act.mutate(
@@ -543,32 +565,34 @@ function SettingsForm({
   };
   return (
     <form className="wa__settings" onSubmit={save}>
-      <p className="wa__settings-title">{t("whatsapp.settings.title")}</p>
-      <Segmented
-        size="sm"
-        value={mode}
-        onValueChange={setMode}
-        label={t("whatsapp.settings.title")}
-        options={[
-          { value: "pause", label: t("whatsapp.settings.pause") },
-          { value: "pause_for", label: t("whatsapp.settings.pauseFor") },
-          { value: "keep", label: t("whatsapp.settings.keep") },
-        ]}
-      />
-      {mode === "pause_for" && (
-        <div className="wa__hours">
-          <Input
-            type="number"
-            min={1}
-            max={168}
-            value={hours}
-            onChange={(e) => setHours(e.target.value)}
-            aria-label={t("whatsapp.settings.hours")}
-          />
-          <span aria-hidden="true">{t("whatsapp.settings.hours")}</span>
-        </div>
-      )}
-      <div className="wa__catalog">
+      <FormStack>
+        <p className="wa__settings-title" id={`${id}-mode`}>
+          {t("whatsapp.settings.title")}
+        </p>
+        {/* A list, not a segmented control: three choices of several words each never fit one line on a phone. */}
+        <RadioGroup className="ac-list" aria-labelledby={`${id}-mode`} value={mode} onValueChange={setMode}>
+          {modes.map(([m, label]) => (
+            <label key={m} htmlFor={`${id}-${m}`} className="ac-list__row wa__mode">
+              <span className="wa__mode-text">{label}</span>
+              <Radio value={m} id={`${id}-${m}`} />
+            </label>
+          ))}
+        </RadioGroup>
+        {mode === "pause_for" && (
+          <div className="wa__hours">
+            <Input
+              type="number"
+              min={1}
+              max={168}
+              value={hours}
+              onChange={(e) => setHours(e.target.value)}
+              aria-label={t("whatsapp.settings.hours")}
+            />
+            <span aria-hidden="true">{t("whatsapp.settings.hours")}</span>
+          </div>
+        )}
+      </FormStack>
+      <FormStack>
         <p className="wa__settings-title">{t("whatsapp.catalog.title")}</p>
         <Field
           label={t("whatsapp.catalog.id")}
@@ -592,18 +616,18 @@ function SettingsForm({
             onChange={(e) => setProductLink(e.target.value)}
           />
         </Field>
-      </div>
+      </FormStack>
       {sendKey && (
         <SendKey address={`${window.location.origin}/api/webhooks/whatsapp/${connectionId}/send`} sendKey={sendKey} />
       )}
-      <div className="wa__settings-actions">
-        <Button type="button" size="sm" variant="ghost" onClick={onDone}>
+      <FormActions>
+        <Button type="button" variant="ghost" onClick={onDone}>
           {t("whatsapp.settings.cancel")}
         </Button>
-        <Button type="submit" size="sm" variant="primary" disabled={act.isPending}>
+        <Button type="submit" variant="primary" disabled={act.isPending}>
           {t("whatsapp.settings.save")}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -614,21 +638,21 @@ function SendKey({ address, sendKey }: { address: string; sendKey: string }) {
   const toast = useToast();
   const copy = (text: string) => void copyText(text, () => toast.show(t("whatsapp.sendKey.copied")));
   return (
-    <div className="wa__sendkey">
+    <FormStack>
       <p className="wa__settings-title">{t("whatsapp.sendKey.title")}</p>
       <p className="wa__quiet">{t("whatsapp.sendKey.help")}</p>
       <div className="wa__sendkey-row">
         <Input readOnly value={address} aria-label={t("whatsapp.sendKey.address")} />
-        <Button type="button" size="sm" onClick={() => copy(address)}>
+        <Button type="button" onClick={() => copy(address)}>
           {t("whatsapp.sendKey.copy")}
         </Button>
       </div>
       <div className="wa__sendkey-row">
         <Input readOnly type="password" value={sendKey} aria-label={t("whatsapp.sendKey.key")} />
-        <Button type="button" size="sm" onClick={() => copy(sendKey)}>
+        <Button type="button" onClick={() => copy(sendKey)}>
           {t("whatsapp.sendKey.copy")}
         </Button>
       </div>
-    </div>
+    </FormStack>
   );
 }

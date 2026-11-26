@@ -36,15 +36,14 @@
   list-style: none;
 }
 
+/* A MediaRow (the app's conversation row): the face and the name with its time, the last message under them. */
 .wa__row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
   width: 100%;
-  padding: var(--space-2);
+  padding: var(--row-py) var(--space-2);
   border: 0;
   border-radius: var(--radius-item, 10px);
   background: none;
+  font: inherit;
   color: var(--ink);
   text-align: start;
   cursor: pointer;
@@ -61,46 +60,45 @@
   background: var(--raised);
 }
 
-.wa__row-body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
+/* The last message and the unread count on its first line (`.ac-captail`, in this line's font size and height). */
 .wa__row-line {
   display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: 13px;
+  line-height: 18px;
 }
 
-.wa__name {
-  overflow: hidden;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.wa__row .ac-chip {
+  align-self: flex-start;
 }
 
 .wa__time {
-  margin-inline-start: auto;
-  flex-shrink: 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .wa__time,
 .wa__snippet,
 .wa__quiet {
   color: var(--muted);
+}
+
+.wa__quiet {
   font-size: 0.86em;
 }
 
+/* Two lines at most, as the app's other conversation lists show what was said. */
 .wa__snippet {
+  display: -webkit-box;
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
 }
 
 .wa__row[data-unread] .wa__snippet {
@@ -156,12 +154,14 @@
   margin-inline-start: auto;
 }
 
+/* Its MediaRow's Pausar goes under the chips when the header is narrow (`.ac-mediarow__end--wrap`). */
 .wa__head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--line);
+  container-type: inline-size;
 }
 
 .wa__back {
@@ -169,21 +169,14 @@
 }
 
 .wa__who {
-  display: flex;
   flex: 1;
-  flex-direction: column;
   min-width: 0;
 }
 
-.wa__who-line {
-  display: flex;
+.wa__chips {
+  flex-direction: row;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--space-1);
-}
-
-.wa__who-name {
-  margin-inline-end: var(--space-1);
 }
 
 .wa__scroll {
@@ -251,29 +244,32 @@
   font-size: 0.86em;
 }
 
+/* One grid for every item, so the names start on one edge and the prices end on one, whatever the quantities. */
 .wa__cart-items {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 2px var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .wa__cart-item {
-  display: flex;
-  gap: var(--space-1);
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: baseline;
 }
 
 .wa__cart-qty {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+  text-align: end;
 }
 
 .wa__cart-name {
-  flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .wa__cart-name[data-unnamed] {
@@ -283,6 +279,19 @@
 .wa__cart-price,
 .wa__cart-total strong {
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wa__cart-price {
+  text-align: end;
+}
+
+/* A phone's bubble can't hold a name beside its price: the price goes under the name. */
+@media (max-width: 379px) {
+  .wa__cart-price {
+    grid-column: 2;
+    text-align: start;
+  }
 }
 
 .wa__cart-total {
@@ -319,56 +328,48 @@
   text-align: center;
 }
 
+/* A form of the kit's fields: its sections 24 apart, each a FormStack. */
 .wa__settings {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-4) var(--space-3);
   border-bottom: 1px solid var(--line);
   background: var(--sunken);
 }
 
 .wa__settings-title {
-  width: 100%;
   margin: 0;
   font-weight: 600;
+}
+
+.wa__mode {
+  cursor: pointer;
+}
+
+.wa__mode-text {
+  flex: 1;
+  min-width: 0;
 }
 
 .wa__hours {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
-  max-width: 12em;
+  gap: var(--space-2);
 }
 
-.wa__catalog {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  width: 100%;
-}
-
-.wa__sendkey {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  width: 100%;
+.wa__hours > .ac-input {
+  width: 6em;
 }
 
 .wa__sendkey-row {
   display: flex;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 .wa__sendkey-row > :first-child {
   flex: 1;
-}
-
-.wa__settings-actions {
-  display: flex;
-  gap: var(--space-1);
-  margin-inline-start: auto;
+  min-width: 0;
 }
 
 @media (max-width: 720px) {
