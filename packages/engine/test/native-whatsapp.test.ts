@@ -361,3 +361,18 @@ test("a catalog cart shows each item's catalog id, quantity and price, the total
     "[catalog order, 2 items] 2× es1 (24.90 BRL), 1× es5 (34.90 BRL) · total 84.70 BRL · note: sem cebola",
   );
 });
+
+test("the same words to the same client within minutes go once, whoever sends them", async () => {
+  const meta = fakeGraph();
+  const ctx = await world(meta.http);
+  const row = await connect(meta.http);
+  await deliver(meta.http, row.id, fromClient("wamid.in1", "Quanto fica?"));
+  const first = await call(ctx, "whatsapp_send_message", { to: "5535988887777", text: "seu pedido: 1x bacon 25,90" });
+  expect(first.content).toStartWith("Sent");
+  const again = await call(ctx, "whatsapp_send_message", { to: "5535988887777", text: "seu pedido: 1x bacon 25,90" });
+  expect(again).toMatchObject({ isError: true, data: { code: "connector.refused" } });
+  expect(again.content).toContain("already went to this client");
+  expect(meta.calls.filter((c) => c.path === `${NUMBER.id}/messages`)).toHaveLength(1);
+  const other = await call(ctx, "whatsapp_send_message", { to: "5535988887777", text: "sai em uns 30 min" });
+  expect(other.content).toStartWith("Sent");
+});

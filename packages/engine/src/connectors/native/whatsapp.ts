@@ -25,6 +25,8 @@ const API = "https://graph.facebook.com/v27.0";
 /** Meta's customer service window: free-form answers only this long after the client's last message. */
 export const WHATSAPP_WINDOW_MS = 24 * 3600_000;
 const TEXT_MAX = 4096;
+/** The same words to the same client inside this window are sent once (see `sendWhatsApp`). */
+const REPEAT_MS = 10 * 60_000;
 /** Meta's error codes for a send past the window, and for its rate limits. */
 const OUTSIDE_WINDOW = 131047;
 const RATE_LIMITED = new Set([4, 17, 613, 80007, 130429, 131048, 131056]);
@@ -386,6 +388,28 @@ export async function sendWhatsApp(
     .select()
     .from(whatsappConversations)
     .where(and(eq(whatsappConversations.connectionId, connection.id), eq(whatsappConversations.waId, waId)));
+  if (existing && message.kind === "text") {
+    // Two runs of the same agent (a routine's and a chat's) once sent a client the same summary 14 s apart, each
+    // past the team's "already done" check: the same words to the same client within minutes go once.
+    const [twin] = await db
+      .select({ at: whatsappMessages.at })
+      .from(whatsappMessages)
+      .where(
+        and(
+          eq(whatsappMessages.conversationId, existing.id),
+          inArray(whatsappMessages.author, ["agent", "person", "phone"]),
+          eq(whatsappMessages.text, message.text.slice(0, TEXT_MAX)),
+          sql`${whatsappMessages.at} > ${new Date(now.getTime() - REPEAT_MS)}`,
+        ),
+      )
+      .limit(1);
+    if (twin) {
+      throw new NativeError(
+        "connector.refused",
+        `This exact text already went to this client ${Math.max(1, Math.round((now.getTime() - twin.at.getTime()) / 1000))} s ago: it wasn't sent again. Read the conversation (read_messages) before answering.`,
+      );
+    }
+  }
   if (message.kind === "text" && !windowOpen(existing?.lastClientAt ?? null, now)) {
     throw new NativeError(
       "connector.refused",
