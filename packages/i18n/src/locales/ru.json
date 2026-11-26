@@ -6059,7 +6059,8 @@
     },
     "picture": {
       "photo": "Фото",
-      "sticker": "Стикер"
+      "sticker": "Стикер",
+      "captioned": "Фото · {{caption}}"
     },
     "sendKey": {
       "title": "Ваши скрипты",

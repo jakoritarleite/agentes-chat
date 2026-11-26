@@ -5417,7 +5417,8 @@
     },
     "picture": {
       "photo": "사진",
-      "sticker": "스티커"
+      "sticker": "스티커",
+      "captioned": "사진 · {{caption}}"
     },
     "sendKey": {
       "title": "내 스크립트",

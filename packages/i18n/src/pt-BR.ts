@@ -5973,6 +5973,7 @@ export const ptBR = {
     picture: {
       photo: "Foto",
       sticker: "Figurinha",
+      captioned: "Foto · {{caption}}",
     },
     sendKey: {
       title: "Seus scripts",

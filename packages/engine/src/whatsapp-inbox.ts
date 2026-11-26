@@ -90,6 +90,7 @@ export async function whatsappInbox(
           .selectDistinctOn([whatsappMessages.conversationId], {
             conversationId: whatsappMessages.conversationId,
             author: whatsappMessages.author,
+            kind: whatsappMessages.kind,
             text: whatsappMessages.text,
             status: whatsappMessages.status,
           })
@@ -130,8 +131,14 @@ export async function whatsappInbox(
         waId: c.waId,
         name: c.name,
         lastMessageAt: c.lastMessageAt.toISOString(),
+        // The apps word a picture by its kind in the reader's language, the caption after it.
         last: m
-          ? { author: m.author as "client" | "agent" | "person" | "phone", text: m.text, status: m.status }
+          ? {
+              author: m.author as "client" | "agent" | "person" | "phone",
+              kind: m.kind,
+              text: whatsappCaption(m.kind, m.text),
+              status: m.status,
+            }
           : null,
         unread: unreadOf.get(c.id) ?? 0,
         canAnswer: windowOpen(c.lastClientAt, now),

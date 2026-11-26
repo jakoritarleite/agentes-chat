@@ -5837,7 +5837,8 @@
     },
     "picture": {
       "photo": "Photo",
-      "sticker": "Sticker"
+      "sticker": "Sticker",
+      "captioned": "Photo · {{caption}}"
     },
     "sendKey": {
       "title": "Vos scripts",

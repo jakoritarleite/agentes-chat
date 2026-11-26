@@ -102,7 +102,17 @@ export function whatsappRoutes(deps: AppDeps) {
                   waId: z.string(),
                   name: z.string().nullable(),
                   lastMessageAt: z.string(),
-                  last: z.object({ author: Author, text: z.string().nullable(), status: z.string() }).nullable(),
+                  last: z
+                    .object({
+                      author: Author,
+                      kind: z.string(),
+                      text: z
+                        .string()
+                        .nullable()
+                        .openapi({ description: "A photo's caption alone (its kind says it is one); else the words." }),
+                      status: z.string(),
+                    })
+                    .nullable(),
                   unread: z.number().int(),
                   canAnswer: z.boolean().openapi({ description: "Within 24 hours of the client's last message." }),
                   agentPaused: Pause,

@@ -6059,7 +6059,8 @@
     },
     "picture": {
       "photo": "Zdjęcie",
-      "sticker": "Naklejka"
+      "sticker": "Naklejka",
+      "captioned": "Zdjęcie · {{caption}}"
     },
     "sendKey": {
       "title": "Twoje skrypty",

@@ -9243,7 +9243,8 @@ export interface WhatsAppConversation {
   waId: string;
   name: string | null;
   lastMessageAt: string;
-  last: { author: WhatsAppAuthor; text: string | null; status: string } | null;
+  /** `text` is a photo's caption alone, its `kind` saying it is one (`whatsappPreview`). */
+  last: { author: WhatsAppAuthor; kind: string; text: string | null; status: string } | null;
   unread: number;
   /** Within 24 hours of the client's last message: a free-form answer is allowed. */
   canAnswer: boolean;

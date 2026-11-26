@@ -5648,7 +5648,8 @@
     },
     "picture": {
       "photo": "Foto",
-      "sticker": "Sticker"
+      "sticker": "Sticker",
+      "captioned": "Foto · {{caption}}"
     },
     "sendKey": {
       "title": "Deine Skripte",

@@ -1191,6 +1191,7 @@
       "whatsapp.author.agent",
       "whatsapp.cart.total",
       "whatsapp.picture.photo",
+      "whatsapp.picture.captioned",
       "whatsapp.picture.sticker"
     ],
     "de": [

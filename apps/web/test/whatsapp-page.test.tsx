@@ -34,7 +34,7 @@ const inbox: WhatsAppInbox = {
       waId: "5535988887777",
       name: "Marina",
       lastMessageAt: ago(2),
-      last: { author: "agent", text: "Entregamos sim!", status: "read" },
+      last: { author: "agent", kind: "text", text: "Entregamos sim!", status: "read" },
       unread: 0,
       canAnswer: true,
       agentPaused: null,
@@ -44,7 +44,7 @@ const inbox: WhatsAppInbox = {
       waId: "5511900001111",
       name: null,
       lastMessageAt: ago(60 * 30),
-      last: { author: "client", text: "Vocês abrem domingo?", status: "received" },
+      last: { author: "client", kind: "text", text: "Vocês abrem domingo?", status: "received" },
       unread: 2,
       canAnswer: false,
       agentPaused: { since: ago(60 * 30), until: null },
@@ -54,7 +54,7 @@ const inbox: WhatsAppInbox = {
       waId: "5531977776666",
       name: "Caio",
       lastMessageAt: ago(90),
-      last: { author: "client", text: "[sticker]", status: "received" },
+      last: { author: "client", kind: "sticker", text: null, status: "received" },
       unread: 0,
       canAnswer: true,
       agentPaused: null,
@@ -193,6 +193,8 @@ async function open(withNumber = true) {
   return state;
 }
 
+const snippets = () => [...document.querySelectorAll(".wa__snippet")].map((n) => n.textContent);
+
 const called = (state: ReturnType<typeof seedState>, method: string) =>
   state.calls.filter((c) => c.method === method).map((c) => c.args);
 
@@ -204,6 +206,8 @@ test("the list shows each client, the agent's answer, the unread count and a pau
   expect(screen().getByLabelText("2 mensagens não lidas")).toBeTruthy();
   // The paused agent shows on its row (and names the filter above the list).
   expect(document.querySelector(".wa__row .ac-chip")?.textContent).toBe("Agente pausado");
+  // A sticker reads as the chat's lists say one, never as the agents' "[sticker]".
+  expect(snippets()).toEqual(["Você: Entregamos sim!", "Vocês abrem domingo?", "Figurinha"]);
 });
 
 test("a thread says who answered, and a person's answer is sent from it", async () => {

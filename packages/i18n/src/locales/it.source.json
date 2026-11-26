@@ -13825,6 +13825,9 @@
   "whatsapp.picture.sticker": {
     "value": "Sticker"
   },
+  "whatsapp.picture.captioned": {
+    "value": "Photo · {{caption}}"
+  },
   "whatsapp.sendKey.title": {
     "value": "Your scripts"
   },

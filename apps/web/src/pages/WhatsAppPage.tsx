@@ -9,7 +9,7 @@ import type {
 import { useWhatsAppAction, useWhatsAppInbox, useWhatsAppThread } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { clockAt, dayLabel, formatTime } from "@agenteschat/client/lib/format";
-import { whatsappMediaUrl } from "@agenteschat/client/lib/whatsapp";
+import { whatsappMediaUrl, whatsappPreview } from "@agenteschat/client/lib/whatsapp";
 import {
   Avatar,
   Button,
@@ -176,8 +176,8 @@ function ConversationRow({
   onOpen: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const snippet =
-    c.last?.author === "client" ? c.last.text : c.last ? t("whatsapp.you", { text: c.last.text ?? "" }) : "";
+  const said = c.last ? whatsappPreview(t, c.last) : "";
+  const snippet = !c.last || c.last.author === "client" ? said : t("whatsapp.you", { text: said });
   return (
     <button
       type="button"

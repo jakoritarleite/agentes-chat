@@ -101,7 +101,11 @@ async function world(signedBlobs = false) {
     return ((await res.json()) as { messages: { id: string; kind: string; text: string | null; media: unknown }[] })
       .messages;
   };
-  return { owner, orgId, api, hear, thread };
+  const last = async () => {
+    const res = await api("");
+    return ((await res.json()) as { conversations: { last: unknown }[] }).conversations[0]?.last;
+  };
+  return { owner, orgId, api, hear, thread, last };
 }
 
 test("a client's photo shows with its caption, on its way and then from our route, to the workspace's members only", async () => {
@@ -115,6 +119,8 @@ test("a client's photo shows with its caption, on its way and then from our rout
   // Meta's media id stays on the server.
   expect(waiting).toMatchObject({ text: "chegou assim" });
   expect(waiting?.media).toEqual({ state: "pending" });
+  // The list words the picture by its kind in the reader's language: never the agents' "[photo]".
+  expect(await w.last()).toMatchObject({ author: "client", kind: "image", text: "chegou assim" });
   expect((await w.api(`/messages/${waiting?.id}/media`)).status).toBe(404);
 
   await t.drain();
@@ -141,6 +147,7 @@ test("a client's photo shows with its caption, on its way and then from our rout
 test("a sticker shows alone, from a store's short-lived link; a picture Meta no longer has reads as its line", async () => {
   const w = await world(true);
   await w.hear({ id: "wamid.s1", type: "sticker", sticker: { id: "media_2", mime_type: "image/webp" } });
+  expect(await w.last()).toMatchObject({ kind: "sticker", text: null });
   await w.hear({ id: "wamid.p2", type: "image", image: { id: "media_gone", caption: "e esse?" } });
   await t.drain();
   const messages = await w.thread();

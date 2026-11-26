@@ -5421,7 +5421,8 @@
     },
     "picture": {
       "photo": "照片",
-      "sticker": "贴纸"
+      "sticker": "贴纸",
+      "captioned": "照片 · {{caption}}"
     },
     "sendKey": {
       "title": "你的脚本",

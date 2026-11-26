@@ -6118,10 +6118,12 @@ export const en = {
       total: "Total",
       note: "Note: {{note}}",
     },
-    /** A picture's description when the client wrote no caption with it. */
+    /** A picture's description when the client wrote no caption with it, and how the list names one. */
     picture: {
       photo: "Photo",
       sticker: "Sticker",
+      /** The conversation list's line for a photo sent with a caption. */
+      captioned: "Photo · {{caption}}",
     },
     sendKey: {
       title: "Your scripts",

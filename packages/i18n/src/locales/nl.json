@@ -5650,7 +5650,8 @@
     },
     "picture": {
       "photo": "Foto",
-      "sticker": "Sticker"
+      "sticker": "Sticker",
+      "captioned": "Foto · {{caption}}"
     },
     "sendKey": {
       "title": "Je scripts",

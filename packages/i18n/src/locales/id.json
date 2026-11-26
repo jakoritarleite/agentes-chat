@@ -5439,7 +5439,8 @@
     },
     "picture": {
       "photo": "Foto",
-      "sticker": "Stiker"
+      "sticker": "Stiker",
+      "captioned": "Foto · {{caption}}"
     },
     "sendKey": {
       "title": "Skrip Anda",

@@ -5419,7 +5419,8 @@
     },
     "picture": {
       "photo": "写真",
-      "sticker": "スタンプ"
+      "sticker": "スタンプ",
+      "captioned": "写真 · {{caption}}"
     },
     "sendKey": {
       "title": "あなたのスクリプト",

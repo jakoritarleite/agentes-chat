@@ -5624,7 +5624,8 @@
     },
     "picture": {
       "photo": "Fotoğraf",
-      "sticker": "Çıkartma"
+      "sticker": "Çıkartma",
+      "captioned": "Fotoğraf · {{caption}}"
     },
     "sendKey": {
       "title": "Betikleriniz",
