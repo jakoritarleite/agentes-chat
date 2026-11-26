@@ -7,6 +7,7 @@ import {
   type NativeApp,
   type NativeConnection,
   NativeError,
+  type NativeErrorCode,
   type NativeService,
   type NativeTool,
   pageSize,
@@ -35,6 +36,18 @@ interface GraphError {
   message?: string;
   code?: number;
   error_data?: { details?: string };
+}
+
+/** A refusal the Graph API answered, with what Meta said for the server's log: an agent reads `message`. */
+class GraphRefusal extends NativeError {
+  constructor(
+    code: NativeErrorCode,
+    message: string,
+    readonly meta: { status: number; code: number | null; said: string },
+    retryAt?: Date,
+  ) {
+    super(code, message, retryAt);
+  }
 }
 
 /** One Graph API call. `writes`: a timeout may have happened on Meta's side. */
@@ -70,29 +83,33 @@ async function graph<T>(
   if (res.ok && !answer.error) return answer;
   const error = answer.error ?? {};
   const said = (error.error_data?.details ?? error.message ?? `HTTP ${res.status}`).slice(0, 300);
+  const meta = { status: res.status, code: error.code ?? null, said };
   if (error.code === 190 || res.status === 401) {
-    throw new NativeError(
+    throw new GraphRefusal(
       "connector.needs_reconnect",
       "Meta refused the WhatsApp token (expired or revoked): someone who manages connectors reconnects it with a new system user token.",
+      meta,
     );
   }
   if (error.code === OUTSIDE_WINDOW) {
-    throw new NativeError(
+    throw new GraphRefusal(
       "connector.refused",
       "More than 24 hours have passed since this client last wrote: WhatsApp takes only a template message now (send_template). Nothing was sent.",
+      meta,
     );
   }
   if ((error.code !== undefined && RATE_LIMITED.has(error.code)) || res.status === 429) {
     const at = new Date(Date.now() + 60_000);
-    throw new NativeError(
+    throw new GraphRefusal(
       "connector.rate_limited",
       `WhatsApp takes no more from this number for now: try again after ${at.toISOString().slice(11, 16)} UTC. Nothing was sent.`,
+      meta,
       at,
     );
   }
   if (res.status >= 500)
-    throw new NativeError("connector.failed", "WhatsApp is busy right now. Try again in a minute.");
-  throw new NativeError("connector.refused", `WhatsApp refused it: "${said}"`);
+    throw new GraphRefusal("connector.failed", "WhatsApp is busy right now. Try again in a minute.", meta);
+  throw new GraphRefusal("connector.refused", `WhatsApp refused it: "${said}"`, meta);
 }
 
 const tokenOf = (secret: ConnectionSecret) => {
@@ -665,19 +682,24 @@ const tools: Record<string, NativeTool> = {
 
 // ── The catalog's names ──────────────────────────────────────────────────────
 
-/** Names already read, by catalog and item id, for an hour: a busy evening's carts ask Meta once per item. */
-const catalogCache = new Map<string, { names: Map<string, string>; until: number }>();
+/**
+ * Names already read, by catalog and item id, for an hour: a busy evening's carts ask Meta once per item. `warned`:
+ * Meta's refusal of the catalog is in the log already this hour.
+ */
+const catalogCache = new Map<string, { names: Map<string, string>; until: number; warned: boolean }>();
 const CATALOG_KEEP_MS = 3600_000;
 
 /**
  * The names of a cart's items in the catalog it came from (`catalog_id`), asked of Meta with the number's token. Needs
  * a token that may read the catalog (`catalog_management`, the catalog given to its system user): without it, or on
- * any refusal, null, and the cart reads with its ids.
+ * any refusal, null, and the cart reads with its ids. A refusal goes to `log` once an hour per catalog: a token that
+ * can't read the catalog looks like a cart of unnamed items otherwise.
  */
 export async function whatsappCatalogNames(
   http: typeof fetch,
   secret: ConnectionSecret,
   order: NonNullable<WaMessage["order"]>,
+  log?: { warn(message: string, data?: Record<string, unknown>): void },
   now = Date.now(),
 ): Promise<WhatsAppCatalog | null> {
   const catalogId = order.catalog_id;
@@ -687,7 +709,7 @@ export async function whatsappCatalogNames(
   if (!catalogId || ids.length === 0) return null;
   let cached = catalogCache.get(catalogId);
   if (!cached || cached.until < now) {
-    cached = { names: new Map(), until: now + CATALOG_KEEP_MS };
+    cached = { names: new Map(), until: now + CATALOG_KEEP_MS, warned: false };
     catalogCache.set(catalogId, cached);
   }
   const missing = ids.filter((id) => !cached.names.has(id));
@@ -706,7 +728,16 @@ export async function whatsappCatalogNames(
         },
       );
       for (const p of page.data ?? []) if (p.retailer_id && p.name) cached.names.set(p.retailer_id, p.name);
-    } catch {
+    } catch (error) {
+      if (!cached.warned) {
+        cached.warned = true;
+        log?.warn("whatsapp catalog unreadable", {
+          catalogId,
+          ...(error instanceof GraphRefusal
+            ? { status: error.meta.status, metaCode: error.meta.code, metaMessage: error.meta.said }
+            : { error: error instanceof Error ? error.message : String(error) }),
+        });
+      }
       return null;
     }
   }

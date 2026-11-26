@@ -137,6 +137,7 @@ export function registerWebhookReceiver(api: OpenAPIHono, deps: AppDeps) {
     keyWrappers: [deps.adapters.keyWrapper, ...deps.adapters.legacyKeyWrappers],
     http: deps.extras?.http,
     pubsub: deps.adapters.pubsub,
+    log: deps.log,
   });
   api.get("/webhooks/whatsapp/:connectionId", async (c) => {
     try {

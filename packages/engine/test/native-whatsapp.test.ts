@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { createHmac } from "node:crypto";
 import { eq, schema } from "@agenteschat/db";
 import {
@@ -418,6 +418,49 @@ test("a cart's items are named from the business's catalog when Meta lets the to
   ]);
   const closed = await deliver(meta.http, row.id, cart("wamid.c2", "cat_closed"));
   expect(closed.heard[0]?.text).toStartWith("[catalog order, 2 items] 2× es1 (24.90 BRL)");
+});
+
+test("Meta's refusal of a catalog goes to the log once an hour per catalog, with Meta's code and words, never the token", async () => {
+  const meta = fakeGraph({
+    "cat_refused/products": () =>
+      Response.json({ error: { code: 10, message: "Application does not have permission" } }, { status: 403 }),
+  });
+  await world(meta.http);
+  const row = await connect(meta.http);
+  const warnings: { message: string; data?: Record<string, unknown> }[] = [];
+  const log = { warn: (message: string, data?: Record<string, unknown>) => void warnings.push({ message, data }) };
+  const cart = async (id: string) => {
+    const raw = hook("messages", {
+      messages: [
+        {
+          from: "5535988887777",
+          id,
+          timestamp: "1",
+          type: "order",
+          order: { catalog_id: "cat_refused", product_items: [{ product_retailer_id: "es1", quantity: 1 }] },
+        },
+      ],
+    });
+    return (await handleWhatsAppWebhook({ ...deps(meta.http), log }, row.id, sign(raw), raw)).heard[0]?.text;
+  };
+  try {
+    expect(await cart("wamid.r1")).toStartWith("[catalog order, 1 item] 1× es1");
+    expect(await cart("wamid.r2")).toStartWith("[catalog order, 1 item] 1× es1");
+    expect(meta.calls.filter((c) => c.path === "cat_refused/products")).toHaveLength(2);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]?.data).toEqual({
+      catalogId: "cat_refused",
+      status: 403,
+      metaCode: 10,
+      metaMessage: "Application does not have permission",
+    });
+    setSystemTime(new Date(Date.now() + 3600_000 + 1000));
+    await cart("wamid.r3");
+    expect(warnings).toHaveLength(2);
+    expect(JSON.stringify(warnings)).not.toContain(TOKEN);
+  } finally {
+    setSystemTime();
+  }
 });
 
 test("connecting the same number again keeps its conversations and points Meta at the new connection, even behind a tailnet name", async () => {
