@@ -143,6 +143,17 @@ interface WaMessage {
   button?: { text?: string };
   interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string } };
   contacts?: { name?: { formatted_name?: string } }[];
+  /** A cart sent from the business's catalog: each item by its catalog id (`retailer_id`), never by name. */
+  order?: {
+    catalog_id?: string;
+    text?: string;
+    product_items?: {
+      product_retailer_id?: string;
+      quantity?: number | string;
+      item_price?: number | string;
+      currency?: string;
+    }[];
+  };
 }
 interface WaStatus {
   id: string;
@@ -201,9 +212,36 @@ export function whatsappBody(m: WaMessage): string {
       return m.interactive?.button_reply?.title ?? m.interactive?.list_reply?.title ?? "[answer]";
     case "contacts":
       return join("[contact]", m.contacts?.[0]?.name?.formatted_name);
+    case "order":
+      return catalogOrderBody(m.order);
     default:
       return `[${m.type ?? "message"}]`;
   }
+}
+
+/**
+ * A catalog cart as a line an agent can work from: each item's catalog id, quantity and price, the total and the
+ * client's note. Meta sends no product names, only the ids the catalog was made with.
+ */
+function catalogOrderBody(order: WaMessage["order"]): string {
+  const items = order?.product_items ?? [];
+  const money = (n: number) => n.toFixed(2);
+  let total = 0;
+  let currency = "";
+  const lines = items.map((i) => {
+    const quantity = Number(i.quantity) || 1;
+    const price = Number(i.item_price);
+    if (Number.isFinite(price)) total += price * quantity;
+    currency ||= i.currency ?? "";
+    return `${quantity}× ${i.product_retailer_id ?? "?"}${Number.isFinite(price) ? ` (${money(price)} ${i.currency ?? ""})`.replace(" )", ")") : ""}`;
+  });
+  return [
+    `[catalog order, ${items.length} ${items.length === 1 ? "item" : "items"}] ${lines.join(", ")}`,
+    items.length > 0 ? `total ${money(total)} ${currency}`.trim() : "",
+    order?.text ? `note: ${order.text}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /** A status only moves forward (a late `delivered` never undoes `read`); `failed` wins. */

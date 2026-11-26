@@ -332,3 +332,32 @@ test("a token without WhatsApp permissions says so", async () => {
   await world(meta.http);
   await expect(connect(meta.http)).rejects.toThrow("This token has no WhatsApp permission");
 });
+
+test("a catalog cart shows each item's catalog id, quantity and price, the total and the note", async () => {
+  const meta = fakeGraph();
+  await world(meta.http);
+  const row = await connect(meta.http);
+  const cart = hook("messages", {
+    contacts: [{ wa_id: "5535988887777", profile: { name: "Ada" } }],
+    messages: [
+      {
+        from: "5535988887777",
+        id: "wamid.cart",
+        timestamp: "1",
+        type: "order",
+        order: {
+          catalog_id: "cat_1",
+          text: "sem cebola",
+          product_items: [
+            { product_retailer_id: "es1", quantity: 2, item_price: 24.9, currency: "BRL" },
+            { product_retailer_id: "es5", quantity: "1", item_price: "34.90", currency: "BRL" },
+          ],
+        },
+      },
+    ],
+  });
+  const { heard } = await deliver(meta.http, row.id, cart);
+  expect(heard[0]?.text).toBe(
+    "[catalog order, 2 items] 2× es1 (24.90 BRL), 1× es5 (34.90 BRL) · total 84.70 BRL · note: sem cebola",
+  );
+});
