@@ -1,11 +1,11 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import type { PubSub } from "@agenteschat/adapters";
+import type { BlobStoreResolver, PubSub } from "@agenteschat/adapters";
 import { and, type Database, eq, gte, inArray, isNull, schema, sql } from "@agenteschat/db";
 import { type ArtifactDeps, fileBytesOf } from "../../artifacts";
 import { UUID } from "../../authority";
-import { NotFoundError } from "../../errors";
+import { ConflictError, NotFoundError } from "../../errors";
 import { publishListChanged } from "../../events";
-import { connectorBudgetLeft } from "../../limits";
+import { assertStorageRoom, connectorBudgetLeft } from "../../limits";
 import { fireRoutineEvent } from "../../routines";
 import { replyThreadOf } from "../../runs";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../../tools/types";
@@ -26,6 +26,7 @@ import { NATIVE_SERVICES } from "./services";
 import { ingestTelegramUpdates, pollTelegram, type TgUpdate } from "./telegram";
 import { type NativeCall, NativeError } from "./types";
 import {
+  fetchWhatsAppPicture,
   ingestWhatsApp,
   pauseForPersonReply,
   type WaPayload,
@@ -319,6 +320,67 @@ export async function handleWhatsAppWebhook(
   // The open WhatsApp tabs read their list again: a message came in, a status moved, or the phone's app wrote.
   await publishListChanged(deps.pubsub, connection.orgId, "whatsapp");
   return { heard: fromClients, fired: await fireWhatsAppRoutines(deps.db, connection, fromClients) };
+}
+
+/**
+ * Job `whatsapp.picture` (ADR 0243 §12): a photo's or a sticker's picture, downloaded from Meta with the number's
+ * token and kept in the workspace's storage within its limits (its own bucket skipped), for the tab to show. A run
+ * that finds the picture kept or given up, or the message gone, does nothing, so a retry converges. Meta's refusal
+ * (media it no longer keeps, a revoked token), a file that isn't a picture or a full storage give it up at once; a
+ * busy Meta or store is tried again until the last attempt. Either end tells the open tabs.
+ */
+export async function storeWhatsAppPicture(
+  deps: Pick<ConnectorDeps, "db" | "keyWrappers" | "http"> & {
+    blobs: BlobStoreResolver;
+    pubsub?: PubSub;
+    log?: { warn(message: string, data?: Record<string, unknown>): void };
+  },
+  messageId: string,
+  options: { finalAttempt: boolean },
+) {
+  const m = schema.whatsappMessages;
+  const [row] = await deps.db
+    .select({ message: m, connection: connectorConnections })
+    .from(m)
+    .innerJoin(connectorConnections, eq(connectorConnections.id, m.connectionId))
+    .where(eq(m.id, messageId));
+  const media = row?.message.media;
+  if (!row || media?.state !== "pending") return;
+  const orgId = row.message.orgId;
+  let settled: schema.WhatsAppMedia;
+  try {
+    const secret = await openConnectionSecret(deps.keyWrappers, row.connection);
+    if (!secret) throw new NativeError("connector.needs_reconnect", "The WhatsApp number has no token.");
+    const picture = await fetchWhatsAppPicture(deps.http ?? fetch, secret, media.metaId);
+    const place = await deps.blobs.forOrg(orgId);
+    if (place.storageConfigId === null) await assertStorageRoom(deps.db, orgId, picture.bytes.byteLength);
+    const blobKey = `${place.prefix}whatsapp/${messageId}`;
+    await place.store.put(blobKey, picture.bytes, { contentType: picture.contentType });
+    settled = {
+      state: "stored",
+      storageConfigId: place.storageConfigId,
+      blobKey,
+      contentType: picture.contentType,
+      bytes: picture.bytes.byteLength,
+      width: picture.width,
+      height: picture.height,
+    };
+  } catch (error) {
+    const givenUp =
+      error instanceof ConflictError ||
+      (error instanceof NativeError && error.code !== "connector.failed" && error.code !== "connector.rate_limited");
+    if (!givenUp && !options.finalAttempt) throw error;
+    deps.log?.warn("whatsapp picture not kept", {
+      messageId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    settled = { state: "failed" };
+  }
+  await deps.db
+    .update(m)
+    .set({ media: settled })
+    .where(and(eq(m.id, messageId), sql`${m.media}->>'state' = 'pending'`));
+  await publishListChanged(deps.pubsub, orgId, "whatsapp");
 }
 
 /**

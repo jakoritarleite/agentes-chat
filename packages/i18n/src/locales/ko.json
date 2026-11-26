@@ -5415,6 +5415,10 @@
       "total": "합계",
       "note": "메모: {{note}}"
     },
+    "picture": {
+      "photo": "사진",
+      "sticker": "스티커"
+    },
     "sendKey": {
       "title": "내 스크립트",
       "help": "직접 만든 스크립트(주문 상태 알림)는 이 주소와 키를 Authorization: Bearer로 사용해 이 번호로 보냅니다. 키는 비밀로 유지하세요.",

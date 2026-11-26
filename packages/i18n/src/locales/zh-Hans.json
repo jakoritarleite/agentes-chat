@@ -5419,6 +5419,10 @@
       "total": "合计",
       "note": "备注：{{note}}"
     },
+    "picture": {
+      "photo": "照片",
+      "sticker": "贴纸"
+    },
     "sendKey": {
       "title": "你的脚本",
       "help": "你自己的脚本（订单状态通知）使用此地址和密钥（作为 Authorization: Bearer）通过这个号码发送。请妥善保管密钥。",

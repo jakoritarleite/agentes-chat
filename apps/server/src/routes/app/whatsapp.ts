@@ -7,9 +7,11 @@ import {
   updateWhatsAppSettings,
   type WhatsAppInboxDeps,
   whatsappInbox,
+  whatsappPicture,
   whatsappThread,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
+import { storedResponse } from "../../http/byte-range";
 import {
   type AppDeps,
   body,
@@ -35,6 +37,7 @@ const Settings = z
   .object({ onPersonReply: z.enum(ON_PERSON_REPLY as [string, ...string[]]), pauseHours: z.number().int() })
   .openapi("WhatsAppSettings");
 const ConversationParams = OrgParams.extend({ conversationId: z.uuid() });
+const MessageParams = OrgParams.extend({ messageId: z.uuid() });
 
 /** The WhatsApp tab (ADR 0243): the number's conversations with clients, answered by agents and people. */
 export function whatsappRoutes(deps: AppDeps) {
@@ -126,7 +129,23 @@ export function whatsappRoutes(deps: AppDeps) {
                   agentName: z.string().nullable(),
                   userName: z.string().nullable(),
                   kind: z.string(),
-                  text: z.string().nullable(),
+                  text: z.string().nullable().openapi({
+                    description: "A picture's caption alone while `media` shows it; else the message's words.",
+                  }),
+                  media: z
+                    .discriminatedUnion("state", [
+                      z.object({ state: z.literal("pending") }),
+                      z.object({
+                        state: z.literal("ready"),
+                        width: z.number().int().nullable(),
+                        height: z.number().int().nullable(),
+                      }),
+                    ])
+                    .nullable()
+                    .openapi({
+                      description:
+                        "A photo's or a sticker's picture: `pending` until it is kept, `ready` at `…/whatsapp/messages/{messageId}/media`. Null for any other message, and for a picture that couldn't be kept.",
+                    }),
                   status: z.string(),
                   error: z.string().nullable(),
                   items: z
@@ -153,6 +172,36 @@ export function whatsappRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId, conversationId } = c.req.valid("param");
       return c.json(await whatsappThread(inbox, c.get("user").id, orgId, conversationId), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/whatsapp/messages/{messageId}/media",
+      tags,
+      security,
+      summary: "A message's picture, for who reads the tab",
+      request: { params: MessageParams },
+      responses: {
+        200: { description: "The picture (JPEG, PNG or WebP)" },
+        206: { description: "Part of the picture" },
+        302: { description: "A short-lived link to the picture" },
+        416: { description: "Range not satisfiable" },
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, messageId } = c.req.valid("param");
+      const blobs = deps.extras?.artifacts?.blobs;
+      if (!blobs) throw new Error("storage is not configured on this server");
+      const picture = await whatsappPicture({ db: deps.db, blobs }, c.get("user").id, orgId, messageId);
+      if ("url" in picture) return c.redirect(picture.url, 302);
+      return storedResponse(picture, c.req.header("range"), {
+        "content-type": picture.contentType,
+        "cache-control": "private, max-age=3600",
+        "x-content-type-options": "nosniff",
+      });
     },
   );
 

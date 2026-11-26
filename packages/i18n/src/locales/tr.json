@@ -5622,6 +5622,10 @@
       "total": "Toplam",
       "note": "Not: {{note}}"
     },
+    "picture": {
+      "photo": "Fotoğraf",
+      "sticker": "Çıkartma"
+    },
     "sendKey": {
       "title": "Betikleriniz",
       "help": "Kendi betikleriniz (bir siparişin durum bildirimi) bu adres ve anahtarla, Authorization: Bearer olarak, bu numara üzerinden gönderir. Anahtarı gizli tutun.",

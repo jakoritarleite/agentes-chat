@@ -5970,6 +5970,10 @@ export const ptBR = {
       total: "Total",
       note: "Observação: {{note}}",
     },
+    picture: {
+      photo: "Foto",
+      sticker: "Figurinha",
+    },
     sendKey: {
       title: "Seus scripts",
       help: "Seus próprios scripts (o aviso de status de um pedido) enviam por este número com este endereço e esta chave, como Authorization: Bearer. Guarde a chave em segredo.",

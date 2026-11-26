@@ -5437,6 +5437,10 @@
       "total": "Jumlah",
       "note": "Catatan: {{note}}"
     },
+    "picture": {
+      "photo": "Foto",
+      "sticker": "Stiker"
+    },
     "sendKey": {
       "title": "Skrip Anda",
       "help": "Skrip Anda sendiri (pemberitahuan status pesanan) mengirim lewat nomor ini dengan alamat dan kunci ini, sebagai Authorization: Bearer. Jaga kerahasiaan kunci.",

@@ -36,8 +36,24 @@ import { requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
 import { withoutTrailingSlashes } from "./url-text";
 
-const { storageConfigs, storageMigrations, artifacts, artifactVersions, skillFiles, voiceClips, liveAssets, liveDocs } =
-  schema;
+const {
+  storageConfigs,
+  storageMigrations,
+  artifacts,
+  artifactVersions,
+  skillFiles,
+  voiceClips,
+  liveAssets,
+  liveDocs,
+  whatsappMessages,
+} = schema;
+
+/** A WhatsApp picture kept (ADR 0243 §12), its size, and whether it is on this server's storage, in SQL. */
+export const whatsappPictureSql = {
+  kept: sql`${whatsappMessages.media}->>'state' = 'stored'`,
+  bytes: sql`(${whatsappMessages.media}->>'bytes')::bigint`,
+  onPlatform: sql`${whatsappMessages.media}->>'storageConfigId' is null`,
+};
 
 type StorageConfigRow = typeof storageConfigs.$inferSelect;
 type MigrationRow = typeof storageMigrations.$inferSelect;
@@ -518,14 +534,22 @@ export const storedBytesQueries = (db: Executor, orgId: string) =>
       .from(liveDocs)
       .innerJoin(artifacts, eq(artifacts.id, liveDocs.artifactId))
       .where(and(eq(liveDocs.orgId, orgId), eq(artifacts.orgId, orgId), isNull(artifacts.deletedAt))),
+    // WhatsApp conversations' pictures (ADR 0243 §12), through the index of the kept ones.
+    db
+      .select({
+        platform: sql<string>`coalesce(sum(${whatsappPictureSql.bytes}) filter (where ${whatsappPictureSql.onPlatform}), 0)`,
+        own: sql<string>`coalesce(sum(${whatsappPictureSql.bytes}) filter (where not ${whatsappPictureSql.onPlatform}), 0)`,
+      })
+      .from(whatsappMessages)
+      .where(and(eq(whatsappMessages.orgId, orgId), whatsappPictureSql.kept)),
   ] as const;
 
 /**
  * What a workspace's files take, summed from the size each one recorded when it was written: no bucket is listed and
  * no folder walked. It counts every version kept of the Drive's files (uploads, what agents make or bring from their
  * computers, files attached to messages, issues and wiki pages) and every stored file of its skills, deleted skills'
- * included, as their files stay, the voice recordings still kept, and live files' pictures and documents (ADR 0196).
- * Left out: the Drive's trash, which goes for good after 30 days; the workspace's
+ * included, as their files stay, the voice recordings still kept, live files' pictures and documents (ADR 0196), and
+ * WhatsApp conversations' pictures (ADR 0243 §12). Left out: the Drive's trash, which goes for good after 30 days; the workspace's
  * logo, connectors' icons and people's photos, small and with no size on record; the old copies a copy between
  * storages (`runMigration`) leaves where the files were.
  */
@@ -554,7 +578,7 @@ export interface InstanceStoredBytes {
  * `storedBytes`' platform bytes for the whole instance: the rows `storedBytesQueries` sums for one workspace, summed
  * for all of them at once, so a change to what one counts is a change to the other. A workspace with a bucket of its
  * own is left out with whatever it still keeps here (files written before the bucket and not copied to it, live
- * files' documents). No index holds a file's size, so every row of the five tables is read: it runs as a `heavyRead`.
+ * files' documents). No index holds a file's size, so every row of the six tables is read: it runs as a `heavyRead`.
  */
 export async function instanceStoredBytes(db: Database): Promise<InstanceStoredBytes> {
   // Out of the Drive's trash, the workspace matched on both sides as for one workspace.
@@ -584,6 +608,9 @@ export async function instanceStoredBytes(db: Database): Promise<InstanceStoredB
         union all
         select ${liveDocs.orgId}, ${liveDocs.stateBytes} from ${liveDocs}
           ${kept(liveDocs.orgId, liveDocs.artifactId)}
+        union all
+        select ${whatsappMessages.orgId}, ${whatsappPictureSql.bytes} from ${whatsappMessages}
+          where ${whatsappPictureSql.kept} and ${whatsappPictureSql.onPlatform}
       ), per_org as (
         select org_id, sum(bytes) as bytes from files
         where org_id not in (select org_id from own)

@@ -9,7 +9,10 @@ import {
   createRoutine,
   handleWhatsAppWebhook,
   openConnectionSecret,
+  storedBytes,
+  storeWhatsAppPicture,
   type ToolContext,
+  WHATSAPP_PICTURE_JOB,
   waIdVariants,
   whatsappVerifyToken,
 } from "../src";
@@ -482,6 +485,155 @@ test("connecting the same number again keeps its conversations and points Meta a
   });
   const hooks = meta.calls.filter((c) => c.path === `${APP.clientId}/subscriptions`);
   expect(hooks.at(-1)?.query.get("callback_url")).toBe(`https://chat.example.com/api/webhooks/whatsapp/${again.id}`);
+});
+
+/** A JPEG's first bytes, enough for its type and size to be read, of `width` × `height`. */
+function jpeg(width: number, height: number) {
+  const app0 = [0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 1, 1, 0, 0, 1, 0, 1, 0, 0];
+  const sof = [0xff, 0xc0, 0x00, 0x11, 0x08, height >> 8, height & 0xff, width >> 8, width & 0xff, 3];
+  return new Uint8Array([0xff, 0xd8, ...app0, ...sof, ...new Array(40).fill(0), 0xff, 0xd9]);
+}
+
+const LINK = "https://lookaside.fbsbx.com/whatsapp_business/attachments/";
+
+/** Meta with pictures: each media id's link, and the bytes behind the link, with the token it was asked with. */
+function graphWithPictures(pictures: Record<string, Uint8Array | Response>) {
+  return fakeGraph(
+    Object.fromEntries(
+      Object.entries(pictures).flatMap(([id, bytes]) => [
+        [
+          id,
+          () =>
+            bytes instanceof Response
+              ? bytes
+              : { url: `${LINK}?mid=${id}`, mime_type: "image/jpeg", file_size: bytes.byteLength },
+        ],
+        ["/whatsapp_business/attachments/", () => new Response(bytes instanceof Response ? null : bytes)],
+      ]),
+    ),
+  );
+}
+
+const photo = (id: string, mediaId: string, caption?: string) =>
+  hook("messages", {
+    contacts: [{ wa_id: "5535988887777", profile: { name: "Ada" } }],
+    messages: [
+      {
+        from: "5535988887777",
+        id,
+        timestamp: String(Math.floor(Date.now() / 1000)),
+        type: "image",
+        image: { id: mediaId, mime_type: "image/jpeg", ...(caption ? { caption } : {}) },
+      },
+    ],
+  });
+
+const messageOf = async (wamid: string) =>
+  (await f.db.select().from(schema.whatsappMessages).where(eq(schema.whatsappMessages.wamid, wamid)))[0];
+
+const pictureDeps = (http: typeof fetch) => ({
+  db: f.db,
+  keyWrappers: [f.keyWrapper],
+  http,
+  blobs: f.artifactDeps.blobs,
+});
+
+test("a client's photo and a sticker from the phone's app keep Meta's media id and queue their picture once", async () => {
+  const meta = fakeGraph();
+  const ctx = await world(meta.http);
+  const row = await connect(meta.http);
+  await deliver(meta.http, row.id, photo("wamid.p1", "media_1", "o cardápio de hoje?"));
+  await deliver(meta.http, row.id, photo("wamid.p1", "media_1", "o cardápio de hoje?"));
+  await deliver(
+    meta.http,
+    row.id,
+    hook("smb_message_echoes", {
+      message_echoes: [
+        { to: "5535988887777", id: "wamid.s1", timestamp: "1", type: "sticker", sticker: { id: "media_2" } },
+      ],
+    }),
+  );
+  const kept = await messageOf("wamid.p1");
+  expect(kept).toMatchObject({ kind: "image", text: "[photo] o cardápio de hoje?" });
+  expect(kept?.media).toEqual({ state: "pending", metaId: "media_1" });
+  const sticker = await messageOf("wamid.s1");
+  expect(sticker).toMatchObject({ author: "phone", text: "[sticker]", media: { state: "pending", metaId: "media_2" } });
+  const jobs = await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, WHATSAPP_PICTURE_JOB));
+  expect(jobs.map((j) => j.payload).sort((a, b) => String(a.messageId).localeCompare(String(b.messageId)))).toEqual(
+    [{ messageId: kept?.id }, { messageId: sticker?.id }].sort((a, b) =>
+      String(a.messageId).localeCompare(String(b.messageId)),
+    ),
+  );
+  // A text message has no picture to fetch.
+  await deliver(meta.http, row.id, fromClient("wamid.t1", "Oi"));
+  expect((await messageOf("wamid.t1"))?.media).toBeNull();
+  // Agents read a picture as its line.
+  expect((await call(ctx, "whatsapp_read_messages", { to: "5535988887777" })).content).toContain(
+    '"text":"[photo] o cardápio de hoje?"',
+  );
+});
+
+test("the picture job keeps the bytes in the workspace's storage with the token, and a second run changes nothing", async () => {
+  const bytes = jpeg(640, 480);
+  const meta = graphWithPictures({ media_1: bytes });
+  await world(meta.http);
+  const row = await connect(meta.http);
+  await deliver(meta.http, row.id, photo("wamid.p1", "media_1"));
+  const message = await messageOf("wamid.p1");
+  if (!message) throw new Error("no message");
+  const before = await storedBytes(f.db, f.org.id);
+  await storeWhatsAppPicture(pictureDeps(meta.http), message.id, { finalAttempt: false });
+  const stored = (await messageOf("wamid.p1"))?.media;
+  expect(stored).toMatchObject({
+    state: "stored",
+    storageConfigId: null,
+    contentType: "image/jpeg",
+    bytes: bytes.byteLength,
+    width: 640,
+    height: 480,
+  });
+  expect(meta.calls.find((c) => c.path === "media_1")?.auth).toBe(`Bearer ${TOKEN}`);
+  expect(meta.calls.find((c) => c.path === "/whatsapp_business/attachments/")?.auth).toBe(`Bearer ${TOKEN}`);
+  const key = stored?.state === "stored" ? stored.blobKey : "";
+  expect((await f.platformBlobs.get(key))?.body).toEqual(bytes);
+  // The workspace's storage counts it.
+  expect((await storedBytes(f.db, f.org.id)).platformBytes - before.platformBytes).toBe(bytes.byteLength);
+
+  const calls = meta.calls.length;
+  await storeWhatsAppPicture(pictureDeps(meta.http), message.id, { finalAttempt: false });
+  expect(meta.calls.length).toBe(calls);
+  expect((await messageOf("wamid.p1"))?.media).toEqual(stored ?? null);
+});
+
+test("a picture Meta no longer has, or one past a full storage, is given up at once; a busy Meta is tried again", async () => {
+  const meta = graphWithPictures({
+    media_gone: Response.json({ error: { code: 100, message: "Unsupported get request" } }, { status: 400 }),
+    media_busy: Response.json({ error: { code: 2, message: "Service temporarily unavailable" } }, { status: 503 }),
+    media_big: jpeg(100, 100),
+  });
+  await world(meta.http);
+  const row = await connect(meta.http);
+  const queued = async (wamid: string, mediaId: string) => {
+    await deliver(meta.http, row.id, photo(wamid, mediaId, "olha"));
+    const m = await messageOf(wamid);
+    if (!m) throw new Error("no message");
+    return m.id;
+  };
+  const gone = await queued("wamid.gone", "media_gone");
+  await storeWhatsAppPicture(pictureDeps(meta.http), gone, { finalAttempt: false });
+  expect((await messageOf("wamid.gone"))?.media).toEqual({ state: "failed" });
+
+  const busy = await queued("wamid.busy", "media_busy");
+  await expect(storeWhatsAppPicture(pictureDeps(meta.http), busy, { finalAttempt: false })).rejects.toThrow();
+  expect((await messageOf("wamid.busy"))?.media).toMatchObject({ state: "pending" });
+  await storeWhatsAppPicture(pictureDeps(meta.http), busy, { finalAttempt: true });
+  expect((await messageOf("wamid.busy"))?.media).toEqual({ state: "failed" });
+
+  await f.db.update(schema.organizations).set({ limitStorageBytes: 10 }).where(eq(schema.organizations.id, f.org.id));
+  const big = await queued("wamid.big", "media_big");
+  await storeWhatsAppPicture(pictureDeps(meta.http), big, { finalAttempt: false });
+  expect((await messageOf("wamid.big"))?.media).toEqual({ state: "failed" });
+  expect(await f.platformBlobs.get(`orgs/${f.org.id}/whatsapp/${big}`)).toBeNull();
 });
 
 test("a Brazilian mobile number is the same client with or without the ninth digit; other numbers stay as written", () => {

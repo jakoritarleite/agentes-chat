@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import type { WhatsAppInbox, WhatsAppThread } from "@agenteschat/client";
+import type { WhatsAppAuthor, WhatsAppInbox, WhatsAppThread } from "@agenteschat/client";
 import { act, cleanup, fireEvent } from "@testing-library/react";
 import { createFakeApi, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
@@ -14,6 +14,8 @@ afterEach(() => cleanup());
 
 const ADA = "00000000-0000-4000-8000-00000000a0a0";
 const BRUNO = "00000000-0000-4000-8000-00000000b0b0";
+const CAIO = "00000000-0000-4000-8000-00000000c0c0";
+const PHOTO = "00000000-0000-4000-8000-000000000004";
 const now = Date.now();
 const ago = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
 
@@ -47,8 +49,31 @@ const inbox: WhatsAppInbox = {
       canAnswer: false,
       agentPaused: { since: ago(60 * 30), until: null },
     },
+    {
+      id: CAIO,
+      waId: "5531977776666",
+      name: "Caio",
+      lastMessageAt: ago(90),
+      last: { author: "client", text: "[sticker]", status: "received" },
+      unread: 0,
+      canAnswer: true,
+      agentPaused: null,
+    },
   ],
 };
+
+/** What a picture message carries besides its picture. */
+const pictureMessage = (id: string, minutesAgo: number) => ({
+  id,
+  author: "client" as WhatsAppAuthor,
+  agentId: null,
+  agentName: null,
+  userName: null,
+  status: "received",
+  error: null,
+  items: null,
+  at: ago(minutesAgo),
+});
 
 const threads: Record<string, WhatsAppThread> = {
   [ADA]: {
@@ -71,6 +96,7 @@ const threads: Record<string, WhatsAppThread> = {
         text: "Vocês entregam no centro?",
         status: "received",
         error: null,
+        media: null,
         items: null,
         at: ago(3),
       },
@@ -84,6 +110,7 @@ const threads: Record<string, WhatsAppThread> = {
         text: "Entregamos sim!",
         status: "read",
         error: null,
+        media: null,
         items: null,
         at: ago(2),
       },
@@ -109,11 +136,50 @@ const threads: Record<string, WhatsAppThread> = {
         text: "[catalog order, 2 items] 2× Tabasco [es1] (24.90 BRL), 1× es9 (30.00 BRL) · total 79.80 BRL · note: sem cebola",
         status: "received",
         error: null,
+        media: null,
         items: [
           { id: "es1", name: "Tabasco", quantity: 2, price: 24.9, currency: "BRL" },
           { id: "es9", name: null, quantity: 1, price: 30, currency: "BRL" },
         ],
         at: ago(60),
+      },
+    ],
+  },
+  [CAIO]: {
+    conversation: {
+      id: CAIO,
+      waId: "5531977776666",
+      name: "Caio",
+      canAnswer: true,
+      answerUntil: null,
+      agentPaused: null,
+    },
+    messages: [
+      {
+        ...pictureMessage(PHOTO, 93),
+        kind: "image",
+        text: "A mesa da festa",
+        media: { state: "ready", width: 1200, height: 900 },
+      },
+      {
+        ...pictureMessage("00000000-0000-4000-8000-000000000005", 92),
+        kind: "image",
+        text: null,
+        media: { state: "pending" },
+      },
+      {
+        ...pictureMessage("00000000-0000-4000-8000-000000000006", 91),
+        kind: "sticker",
+        text: null,
+        media: { state: "ready", width: 512, height: 512 },
+      },
+      {
+        ...pictureMessage("00000000-0000-4000-8000-000000000007", 90),
+        author: "phone",
+        status: "read",
+        kind: "image",
+        text: "O cardápio de hoje",
+        media: { state: "ready", width: 800, height: 1200 },
       },
     ],
   },
@@ -176,13 +242,13 @@ test("without a number the tab says how to connect one", async () => {
 test("the filters above the list keep only the unread conversations, or the ones where the agent is paused", async () => {
   await open();
   const rows = () => [...document.querySelectorAll(".wa__row .wa__name")].map((n) => n.textContent);
-  expect(rows()).toEqual(["Marina", "+5511900001111"]);
+  expect(rows()).toEqual(["Marina", "+5511900001111", "Caio"]);
   await act(async () => fireEvent.click(screen().getByRole("radio", { name: /Não lidas/ })));
   expect(rows()).toEqual(["+5511900001111"]);
   await act(async () => fireEvent.click(screen().getByRole("radio", { name: /Agente pausado/ })));
   expect(rows()).toEqual(["+5511900001111"]);
   await act(async () => fireEvent.click(screen().getByRole("radio", { name: /Conversas/ })));
-  expect(rows()).toEqual(["Marina", "+5511900001111"]);
+  expect(rows()).toEqual(["Marina", "+5511900001111", "Caio"]);
 });
 
 test("a catalog cart reads as a list: the named items, the one Meta didn't name by its id, the total and the note", async () => {
@@ -196,4 +262,19 @@ test("a catalog cart reads as a list: the named items, the one Meta didn't name 
   expect(lines[1]).toContain("item es9 do catálogo");
   expect(document.querySelector(".wa__cart-total")?.textContent).toContain("79,80");
   expect(document.querySelector(".wa__cart-note")?.textContent).toBe("Observação: sem cebola");
+});
+
+test("a photo shows from our server with its caption under it; one on its way holds its place; a sticker is named", async () => {
+  await open();
+  await act(async () => fireEvent.click(screen().getByText("Caio")));
+  await settle(6);
+  const photo = screen().getByAltText("A mesa da festa") as HTMLImageElement;
+  expect(photo.getAttribute("src")).toBe(`/api/app/organizations/${ORG_ID}/whatsapp/messages/${PHOTO}/media`);
+  expect(photo.getAttribute("loading")).toBe("lazy");
+  expect(screen().getByText("A mesa da festa").closest(".ac-msg__text")).toBeTruthy();
+  expect(screen().getByRole("img", { name: "Foto" }).getAttribute("aria-busy")).toBe("true");
+  expect(screen().getByAltText("Figurinha").getAttribute("src")).toContain("/whatsapp/messages/");
+  // What the business sent from the phone's app shows the same way, on its side.
+  expect(screen().getByAltText("O cardápio de hoje").closest(".ac-msg--own")).toBeTruthy();
+  expect(document.querySelector(".wa__messages")?.textContent).not.toMatch(/\[photo\]|\[sticker\]/);
 });

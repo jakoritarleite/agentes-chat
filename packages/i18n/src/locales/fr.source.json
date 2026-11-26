@@ -13819,6 +13819,12 @@
   "whatsapp.cart.note": {
     "value": "Note: {{note}}"
   },
+  "whatsapp.picture.photo": {
+    "value": "Photo"
+  },
+  "whatsapp.picture.sticker": {
+    "value": "Sticker"
+  },
   "whatsapp.sendKey.title": {
     "value": "Your scripts"
   },

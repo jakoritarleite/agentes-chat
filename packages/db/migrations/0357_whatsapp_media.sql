@@ -1,0 +1,2 @@
+ALTER TABLE "whatsapp_messages" ADD COLUMN "media" jsonb;--> statement-breakpoint
+CREATE INDEX "whatsapp_messages_stored_media_idx" ON "whatsapp_messages" USING btree ("org_id","at") WHERE "whatsapp_messages"."media"->>'state' = 'stored';

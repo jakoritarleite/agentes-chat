@@ -6118,6 +6118,11 @@ export const en = {
       total: "Total",
       note: "Note: {{note}}",
     },
+    /** A picture's description when the client wrote no caption with it. */
+    picture: {
+      photo: "Photo",
+      sticker: "Sticker",
+    },
     sendKey: {
       title: "Your scripts",
       help: "Your own scripts (an order's status notice) send through this number with this address and key, as Authorization: Bearer. Keep the key secret.",

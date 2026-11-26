@@ -210,6 +210,31 @@
   font-size: 0.86em;
 }
 
+/*
+ * A photo in the chat's own picture frame (`.ac-gif`): its width capped by a length, never `min(100%, …)`, so my own
+ * row (sized to what it holds) doesn't take the file's full width; its shape held before it loads (`--wa-pic-ar`).
+ */
+.wa__picture {
+  display: block;
+  box-sizing: border-box;
+  width: var(--wa-pic-w);
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: var(--wa-pic-ar);
+  margin-top: 6px;
+  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) 4px;
+  background: var(--sunken);
+  box-shadow: 0 0 0 1px var(--line);
+  object-fit: contain;
+}
+
+/* A sticker stands alone, as in WhatsApp: no frame behind its cut-out. */
+.wa__picture[data-kind="sticker"]:not([data-pending]) {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
 .wa__cart {
   display: flex;
   flex-direction: column;

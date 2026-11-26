@@ -5829,6 +5829,10 @@
       "total": "Total",
       "note": "Nota: {{note}}"
     },
+    "picture": {
+      "photo": "Foto",
+      "sticker": "Sticker"
+    },
     "sendKey": {
       "title": "Tus scripts",
       "help": "Tus propios scripts (el aviso de estado de un pedido) envían por este número con esta dirección y esta clave, como Authorization: Bearer. Mantén la clave en secreto.",

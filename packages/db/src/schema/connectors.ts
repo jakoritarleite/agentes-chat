@@ -498,6 +498,23 @@ export const whatsappConversations = pgTable(
   (t) => [unique().on(t.connectionId, t.waId), index().on(t.connectionId, t.lastMessageAt)],
 );
 
+/**
+ * The picture a WhatsApp message carries (ADR 0243 §12): Meta's media id until the job keeps its bytes, then where
+ * they are kept and their size; `failed` when Meta refused them or they couldn't be kept.
+ */
+export type WhatsAppMedia =
+  | { state: "pending"; metaId: string }
+  | {
+      state: "stored";
+      storageConfigId: string | null;
+      blobKey: string;
+      contentType: string;
+      bytes: number;
+      width: number | null;
+      height: number | null;
+    }
+  | { state: "failed" };
+
 /** A message of a WhatsApp conversation, either way, with who wrote it and what became of it. */
 export const whatsappMessages = pgTable(
   "whatsapp_messages",
@@ -526,7 +543,14 @@ export const whatsappMessages = pgTable(
     error: text(),
     /** A catalog cart's items, as they came, named from the business's Meta catalog when it could be read. */
     items: jsonb(),
+    /** A photo's or a sticker's picture; null for any other message. */
+    media: jsonb().$type<WhatsAppMedia>(),
     at: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [unique().on(t.connectionId, t.wamid), index().on(t.conversationId, t.at)],
+  (t) => [
+    unique().on(t.connectionId, t.wamid),
+    index().on(t.conversationId, t.at),
+    // What a workspace's kept pictures weigh (`storedBytes`), read without the rest of its messages.
+    index("whatsapp_messages_stored_media_idx").on(t.orgId, t.at).where(sql`${t.media}->>'state' = 'stored'`),
+  ],
 );

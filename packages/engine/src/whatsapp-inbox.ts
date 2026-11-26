@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import type { PubSub } from "@agenteschat/adapters";
+import type { BlobStore, BlobStoreResolver, PubSub } from "@agenteschat/adapters";
 import { and, type Database, desc, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
 import { type ConnectorConnection, type ConnectorDeps, openConnectionSecret } from "./connectors/connections";
 import type { NativeApp } from "./connectors/native/types";
@@ -13,6 +13,7 @@ import {
   sendWhatsApp,
   type WhatsAppCartItem,
   whatsappAgentAnswers,
+  whatsappCaption,
   whatsappSendKey,
   whatsappSettingsOf,
   windowOpen,
@@ -187,13 +188,59 @@ export async function whatsappThread(
       agentName,
       userName,
       kind: m.kind,
-      text: m.text,
+      ...shownPicture(m),
       status: m.status,
       error: m.error,
       items: (m.items as WhatsAppCartItem[] | null) ?? null,
       at: m.at.toISOString(),
     })),
   };
+}
+
+/** A message's picture as the tab draws it: still on its way, or kept, at its message's media route. */
+type WhatsAppTabPicture = { state: "pending" } | { state: "ready"; width: number | null; height: number | null };
+
+/**
+ * What the tab shows of a message's words and picture (ADR 0243 §12): a picture kept or on its way shows with its
+ * caption alone; one never kept reads as agents read every picture ("[photo] caption").
+ */
+function shownPicture(m: { kind: string; text: string | null; media: schema.WhatsAppMedia | null }): {
+  text: string | null;
+  media: WhatsAppTabPicture | null;
+} {
+  const media = m.media;
+  if (!media || media.state === "failed") return { text: m.text, media: null };
+  return {
+    text: whatsappCaption(m.kind, m.text),
+    media:
+      media.state === "pending" ? { state: "pending" } : { state: "ready", width: media.width, height: media.height },
+  };
+}
+
+/** A message's picture for who reads the tab: a short-lived signed link where the store makes them, else where it is. */
+export async function whatsappPicture(
+  deps: Pick<WhatsAppInboxDeps, "db"> & { blobs: BlobStoreResolver },
+  actorId: string,
+  orgId: string,
+  messageId: string,
+): Promise<{ url: string } | { store: BlobStore; key: string; size: number; contentType: string }> {
+  await requirePermission(deps.db, actorId, orgId, "read");
+  const [row] = await deps.db
+    .select({ media: whatsappMessages.media })
+    .from(whatsappMessages)
+    .innerJoin(connectorConnections, eq(connectorConnections.id, whatsappMessages.connectionId))
+    .where(
+      and(
+        eq(whatsappMessages.id, messageId),
+        eq(whatsappMessages.orgId, orgId),
+        isNull(connectorConnections.revokedAt),
+      ),
+    );
+  const media = row?.media;
+  if (media?.state !== "stored") throw new NotFoundError("Picture not found");
+  const store = await deps.blobs.forConfig(orgId, media.storageConfigId);
+  const url = await store.signedUrl(media.blobKey, { expiresInSeconds: 300, contentType: media.contentType });
+  return url ? { url } : { store, key: media.blobKey, size: media.bytes, contentType: media.contentType };
 }
 
 /** A person answers a client from the app: sent as the number, kept as theirs, and the agent pauses as set. */

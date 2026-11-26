@@ -9267,7 +9267,10 @@ export interface WhatsAppMessage {
   agentName: string | null;
   userName: string | null;
   kind: string;
+  /** A picture's caption alone while `media` shows it; else the message's words. */
   text: string | null;
+  /** A photo's or a sticker's picture (`whatsappMediaUrl`); null for any other message and a picture never kept. */
+  media: WhatsAppPicture | null;
   /** `received` for a client's; `sent`, `delivered`, `read` or `failed` for an answer. */
   status: string;
   error: string | null;
@@ -9275,6 +9278,9 @@ export interface WhatsAppMessage {
   items: WhatsAppCartItem[] | null;
   at: string;
 }
+
+/** A message's picture: on its way from WhatsApp, or kept, with its size when its header told it. */
+export type WhatsAppPicture = { state: "pending" } | { state: "ready"; width: number | null; height: number | null };
 
 export interface WhatsAppCartItem {
   id: string;

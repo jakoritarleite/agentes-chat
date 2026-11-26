@@ -3,13 +3,16 @@ import type {
   WhatsAppConversation,
   WhatsAppMessage,
   WhatsAppOnPersonReply,
+  WhatsAppPicture,
 } from "@agenteschat/client";
 import { useWhatsAppAction, useWhatsAppInbox, useWhatsAppThread } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { clockAt, dayLabel, formatTime } from "@agenteschat/client/lib/format";
+import { whatsappMediaUrl } from "@agenteschat/client/lib/whatsapp";
 import {
   Avatar,
   Button,
+  CHAT_GIF_MAX,
   Chip,
   ChipButton,
   Composer,
@@ -22,8 +25,9 @@ import {
   SearchField,
   Segmented,
 } from "@agenteschat/ui";
-import { type FormEvent, Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type FormEvent, Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { MESSAGE_STICKER } from "@/chat/ChatMedia";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
@@ -332,8 +336,9 @@ function Thread({
                       author={name}
                       time={formatTime(i18n.language, m.at)}
                       grouped={grouped}
+                      bare={m.media !== null && !m.text}
                     >
-                      {m.items ? <Cart items={m.items} text={m.text} /> : <MessageText>{m.text}</MessageText>}
+                      <Body orgId={orgId} message={m} />
                     </Message>
                   ) : (
                     <>
@@ -345,8 +350,9 @@ function Thread({
                         author={who(m)}
                         time={formatTime(i18n.language, m.at)}
                         grouped={grouped}
+                        bare={m.media !== null && !m.text}
                       >
-                        <MessageText>{m.text}</MessageText>
+                        <Body orgId={orgId} message={m} />
                       </Message>
                       {m.status === "failed" && (
                         <p className="wa__failed">{t("whatsapp.status.failed", { error: m.error ?? "" })}</p>
@@ -377,6 +383,63 @@ function Thread({
         )}
       </div>
     </>
+  );
+}
+
+/** A message's body: a catalog cart, or its picture with the caption under it, or its words. */
+function Body({ orgId, message: m }: { orgId: string; message: WhatsAppMessage }) {
+  if (m.items) return <Cart items={m.items} text={m.text} />;
+  return (
+    <>
+      {m.media && <Picture orgId={orgId} message={m} media={m.media} />}
+      {(m.text || !m.media) && <MessageText>{m.text}</MessageText>}
+    </>
+  );
+}
+
+/**
+ * A photo or a sticker, from our server only: as large as it is up to the chat's GIFs (a sticker as the chat's), its
+ * shape held before it loads so the thread doesn't jump. On its way from WhatsApp, a quiet box of the same frame.
+ */
+function Picture({ orgId, message: m, media }: { orgId: string; message: WhatsAppMessage; media: WhatsAppPicture }) {
+  const { t } = useTranslation();
+  const sticker = m.kind === "sticker";
+  const alt = m.text?.trim() || t(sticker ? "whatsapp.picture.sticker" : "whatsapp.picture.photo");
+  const size =
+    media.state === "ready" && media.width && media.height ? { width: media.width, height: media.height } : null;
+  // Inside a square of the box's side, so a tall photo is as tall as a wide one is wide; a panorama's frame stops at
+  // 3:1 either way and the picture sits whole inside it, never a sliver of the thread.
+  const box = sticker ? MESSAGE_STICKER : CHAT_GIF_MAX;
+  const ratio = size ? Math.min(Math.max(size.width / size.height, 1 / 3), 3) : sticker ? 1 : 4 / 3;
+  const style = {
+    "--wa-pic-w": `${Math.round(Math.min(box, size?.width ?? box, box * ratio))}px`,
+    "--wa-pic-ar": String(ratio),
+  } as CSSProperties;
+  if (media.state === "pending") {
+    return (
+      <span
+        className="wa__picture"
+        data-kind={m.kind}
+        data-pending=""
+        role="img"
+        aria-label={alt}
+        aria-busy="true"
+        style={style}
+      />
+    );
+  }
+  return (
+    <img
+      className="wa__picture"
+      data-kind={m.kind}
+      src={whatsappMediaUrl(orgId, m.id)}
+      alt={alt}
+      width={size?.width}
+      height={size?.height}
+      loading="lazy"
+      decoding="async"
+      style={style}
+    />
   );
 }
 

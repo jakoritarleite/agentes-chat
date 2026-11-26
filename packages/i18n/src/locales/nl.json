@@ -5648,6 +5648,10 @@
       "total": "Totaal",
       "note": "Notitie: {{note}}"
     },
+    "picture": {
+      "photo": "Foto",
+      "sticker": "Sticker"
+    },
     "sendKey": {
       "title": "Je scripts",
       "help": "Je eigen scripts (de statusmelding van een bestelling) versturen via dit nummer met dit adres en deze sleutel, als Authorization: Bearer. Houd de sleutel geheim.",

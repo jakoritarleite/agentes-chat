@@ -6057,6 +6057,10 @@
       "total": "Razem",
       "note": "Uwaga: {{note}}"
     },
+    "picture": {
+      "photo": "Zdjęcie",
+      "sticker": "Naklejka"
+    },
     "sendKey": {
       "title": "Twoje skrypty",
       "help": "Twoje własne skrypty (powiadomienie o statusie zamówienia) wysyłają przez ten numer z tym adresem i kluczem, jako Authorization: Bearer. Zachowaj klucz w tajemnicy.",

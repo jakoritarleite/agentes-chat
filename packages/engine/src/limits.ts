@@ -6,7 +6,7 @@ import type { Judge } from "./judge";
 import { recordOperatorEvent } from "./operator-events";
 import { can, requirePermission } from "./organizations";
 import { RouterSkip, type RouterStrategy } from "./router";
-import { storedBytes, usesOwnBucket } from "./storage";
+import { storedBytes, usesOwnBucket, whatsappPictureSql } from "./storage";
 import { monthStartUtc } from "./usage";
 
 /**
@@ -42,6 +42,7 @@ const {
   usageRecords,
   liveAssets,
   connectorUsageDays,
+  whatsappMessages,
 } = schema;
 
 /** `usage_records.cost_nano_usd`'s unit, in which the platform cap is kept. */
@@ -169,7 +170,7 @@ export async function storageUsage(
   db: Executor,
   orgId: string,
 ): Promise<{ usedBytes: number; uploadBytes24h: number }> {
-  const [stored, [files], [skills], [pictures]] = await Promise.all([
+  const [stored, [files], [skills], [pictures], [whatsapp]] = await Promise.all([
     storedBytes(db, orgId),
     db
       .select({ day: sql<string>`coalesce(sum(${artifactVersions.size}), 0)` })
@@ -197,8 +198,21 @@ export async function storageUsage(
       .select({ day: sql<string>`coalesce(sum(${liveAssets.size}), 0)` })
       .from(liveAssets)
       .where(and(eq(liveAssets.orgId, orgId), isNull(liveAssets.storageConfigId), gt(liveAssets.createdAt, LAST_DAY))),
+    // WhatsApp conversations' pictures (ADR 0243 §12), by their message's time: each is kept minutes after it.
+    db
+      .select({ day: sql<string>`coalesce(sum(${whatsappPictureSql.bytes}), 0)` })
+      .from(whatsappMessages)
+      .where(
+        and(
+          eq(whatsappMessages.orgId, orgId),
+          whatsappPictureSql.kept,
+          whatsappPictureSql.onPlatform,
+          gt(whatsappMessages.at, LAST_DAY),
+        ),
+      ),
   ]);
-  const day = Number(files?.day ?? 0) + Number(skills?.day ?? 0) + Number(pictures?.day ?? 0);
+  const day =
+    Number(files?.day ?? 0) + Number(skills?.day ?? 0) + Number(pictures?.day ?? 0) + Number(whatsapp?.day ?? 0);
   return { usedBytes: stored.platformBytes, uploadBytes24h: day };
 }
 

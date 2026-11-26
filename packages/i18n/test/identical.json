@@ -650,7 +650,8 @@
       "live.type.glyph",
       "shell.whatsapp",
       "whatsapp.title",
-      "whatsapp.cart.total"
+      "whatsapp.cart.total",
+      "whatsapp.picture.sticker"
     ],
     "fr": [
       "agentPage.facts.budget",
@@ -1188,7 +1189,9 @@
       "shell.whatsapp",
       "whatsapp.title",
       "whatsapp.author.agent",
-      "whatsapp.cart.total"
+      "whatsapp.cart.total",
+      "whatsapp.picture.photo",
+      "whatsapp.picture.sticker"
     ],
     "de": [
       "agentPage.facts.budget",
@@ -1700,7 +1703,8 @@
       "skills.one.inChannel",
       "shell.whatsapp",
       "whatsapp.title",
-      "whatsapp.author.agent"
+      "whatsapp.author.agent",
+      "whatsapp.picture.sticker"
     ],
     "it": [
       "agentPage.facts.budget",
@@ -2111,7 +2115,8 @@
       "skills.one.inChannel",
       "skills.page.inRepo",
       "shell.whatsapp",
-      "whatsapp.title"
+      "whatsapp.title",
+      "whatsapp.picture.sticker"
     ],
     "nl": [
       "agentPage.facts.budget",
@@ -2805,7 +2810,8 @@
       "skills.page.inRepo",
       "shell.whatsapp",
       "whatsapp.title",
-      "whatsapp.author.agent"
+      "whatsapp.author.agent",
+      "whatsapp.picture.sticker"
     ],
     "ja": [
       "live.sheet.args.k",

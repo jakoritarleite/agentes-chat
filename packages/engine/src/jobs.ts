@@ -30,6 +30,8 @@ import { COMPUTER_DOWN_JOB, noticeComputerDown } from "./computer-down";
 import { crowdedAgents, publishQueueChanged } from "./computer-queue";
 import { forgetComposioAccount } from "./connectors/composio";
 import { CONNECTOR_FORGET_JOB, type ConnectorDeps } from "./connectors/connections";
+import { storeWhatsAppPicture } from "./connectors/native";
+import { WHATSAPP_PICTURE_JOB } from "./connectors/native/whatsapp";
 import { startNoteRun } from "./consultations";
 import { getChannelCached } from "./context";
 import { consolidateOrg } from "./context/consolidate";
@@ -1021,6 +1023,14 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     [VOICE_JOB]: async (job, ctx) => {
       if (!deps.voice) throw new PermanentJobError("no voice engine configured");
       await transcribeVoiceClip(deps.voice, String(job.payload.clipId), { finalAttempt: ctx.finalAttempt });
+    },
+    [WHATSAPP_PICTURE_JOB]: async (job, ctx) => {
+      if (!deps.connectors || !deps.artifacts) throw new PermanentJobError("no connectors or storage configured");
+      await storeWhatsAppPicture(
+        { ...deps.connectors, blobs: deps.artifacts.blobs, pubsub: deps.pubsub, log: deps.log },
+        String(job.payload.messageId),
+        { finalAttempt: ctx.finalAttempt },
+      );
     },
     "storage.migrate": async (job) => {
       if (!deps.storage) throw new PermanentJobError("no storage configured");

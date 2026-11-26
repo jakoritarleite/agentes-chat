@@ -1,5 +1,9 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { readCapped } from "@agenteschat/adapters";
 import { and, type Database, desc, eq, inArray, schema, sql } from "@agenteschat/db";
+import { sniffImage } from "../../avatars";
+import { imageSize } from "../../image-size";
+import { enqueue } from "../../outbox";
 import type { ToolOutput } from "../../tools/types";
 import type { ConnectionSecret } from "../connections";
 import {
@@ -161,7 +165,9 @@ interface WaMessage {
   timestamp?: string | number;
   type?: string;
   text?: { body?: string };
-  image?: { caption?: string };
+  /** `id`: Meta's media id, read back with the number's token (`fetchWhatsAppPicture`). */
+  image?: { id?: string; mime_type?: string; caption?: string };
+  sticker?: { id?: string; mime_type?: string };
   video?: { caption?: string };
   document?: { caption?: string; filename?: string };
   location?: { latitude?: number; longitude?: number; name?: string; address?: string };
@@ -207,6 +213,24 @@ const atOf = (ts: string | number | undefined) => {
 
 const digits = (v: string) => v.replace(/\D/g, "");
 
+/**
+ * The kinds of message the tab shows as a picture (ADR 0243 §12): where Meta's media id is, and the tag an agent reads
+ * before the caption in the message's text.
+ */
+const PICTURES = {
+  image: { tag: "[photo]", id: (m: WaMessage) => m.image?.id },
+  sticker: { tag: "[sticker]", id: (m: WaMessage) => m.sticker?.id },
+} as const;
+type PictureKind = keyof typeof PICTURES;
+const isPicture = (kind: string | undefined): kind is PictureKind =>
+  kind !== undefined && Object.hasOwn(PICTURES, kind);
+
+/** A picture message's caption, its text without the tag an agent reads (`whatsappBody`); any other text as kept. */
+export function whatsappCaption(kind: string, text: string | null): string | null {
+  if (!isPicture(kind) || !text?.startsWith(PICTURES[kind].tag)) return text;
+  return text.slice(PICTURES[kind].tag.length).trim() || null;
+}
+
 /** What a message says when it isn't text: "[photo] caption", "[location] …", the button the client tapped. */
 export function whatsappBody(m: WaMessage, catalog: WhatsAppCatalog | null = null): string {
   const join = (tag: string, text?: string) => [tag, text].filter(Boolean).join(" ");
@@ -214,13 +238,13 @@ export function whatsappBody(m: WaMessage, catalog: WhatsAppCatalog | null = nul
     case "text":
       return m.text?.body ?? "";
     case "image":
-      return join("[photo]", m.image?.caption);
+      return join(PICTURES.image.tag, m.image?.caption);
     case "video":
       return join("[video]", m.video?.caption);
     case "audio":
       return "[voice message]";
     case "sticker":
-      return "[sticker]";
+      return PICTURES.sticker.tag;
     case "document":
       return join(`[file ${m.document?.filename ?? ""}]`.replace(" ]", "]"), m.document?.caption);
     case "location": {
@@ -362,22 +386,37 @@ export async function ingestWhatsApp(
         const conversation = await conversationOf(db, connection, waId, { name, at, fromClient: author === "client" });
         const catalog = m.type === "order" && m.order ? await catalogOf(m.order) : null;
         const text = whatsappBody(m, catalog).slice(0, TEXT_MAX);
-        const added = await db
-          .insert(whatsappMessages)
-          .values({
-            orgId: connection.orgId,
-            connectionId: connection.id,
-            conversationId: conversation.id,
-            wamid: m.id,
-            author,
-            kind: m.type ?? "unknown",
-            text,
-            status: author === "client" ? "received" : "sent",
-            ...(m.type === "order" ? { items: cartItems(m.order, catalog) } : {}),
-            at,
-          })
-          .onConflictDoNothing()
-          .returning({ id: whatsappMessages.id });
+        const metaId = isPicture(m.type) ? PICTURES[m.type].id(m) : undefined;
+        // The picture's job exists exactly when its message does: a call Meta sends again finds the row and adds none.
+        const added = await db.transaction(async (tx) => {
+          const rows = await tx
+            .insert(whatsappMessages)
+            .values({
+              orgId: connection.orgId,
+              connectionId: connection.id,
+              conversationId: conversation.id,
+              wamid: m.id,
+              author,
+              kind: m.type ?? "unknown",
+              text,
+              status: author === "client" ? "received" : "sent",
+              ...(m.type === "order" ? { items: cartItems(m.order, catalog) } : {}),
+              ...(metaId ? { media: { state: "pending", metaId } } : {}),
+              at,
+            })
+            .onConflictDoNothing()
+            .returning({ id: whatsappMessages.id });
+          const [row] = rows;
+          if (row && metaId) {
+            await enqueue(tx, {
+              orgId: connection.orgId,
+              kind: WHATSAPP_PICTURE_JOB,
+              payload: { messageId: row.id },
+              maxAttempts: WHATSAPP_PICTURE_ATTEMPTS,
+            });
+          }
+          return rows;
+        });
         if (added.length > 0)
           into.push({ conversationId: conversation.id, waId, name: conversation.name, wamid: m.id, text });
       };
@@ -413,6 +452,48 @@ async function moveStatus(db: Database, connection: NativeConnection, s: WaStatu
         sql`(case ${whatsappMessages.status} when 'sent' then 1 when 'delivered' then 2 when 'read' then 3 when 'played' then 3 when 'failed' then 4 else 0 end) < ${rank}`,
       ),
     );
+}
+
+// ── Pictures (ADR 0243 §12) ──────────────────────────────────────────────────
+
+/** Job: a photo's or a sticker's picture goes from Meta to the workspace's storage (`storeWhatsAppPicture`). */
+export const WHATSAPP_PICTURE_JOB = "whatsapp.picture";
+const WHATSAPP_PICTURE_ATTEMPTS = 5;
+/** Meta's own limit on a picture sent on WhatsApp; a sticker is far smaller. */
+const WHATSAPP_PICTURE_MAX_BYTES = 5 * 1024 * 1024;
+
+/**
+ * A message's picture from Meta: its media id gives a link that lives a few minutes and asks for the number's token
+ * too. Refused (`connector.refused`) when Meta no longer has it (it keeps media about 30 days), when it is over
+ * `WHATSAPP_PICTURE_MAX_BYTES`, or when its bytes aren't a JPEG, PNG or WebP picture, the only types served back.
+ */
+export async function fetchWhatsAppPicture(http: typeof fetch, secret: ConnectionSecret, metaId: string) {
+  const token = tokenOf(secret);
+  const info = await graph<{ url?: string; file_size?: number | string }>(http, token, encodeURIComponent(metaId));
+  if (!info.url?.startsWith("https://"))
+    throw new NativeError("connector.refused", "WhatsApp gave no link to the picture.");
+  if (Number(info.file_size) > WHATSAPP_PICTURE_MAX_BYTES) {
+    throw new NativeError("connector.refused", "The picture is larger than WhatsApp's 5 MB.");
+  }
+  let res: Response;
+  try {
+    res = await http(info.url, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(30_000) });
+  } catch {
+    throw new NativeError("connector.failed", "WhatsApp didn't send the picture. Try again in a minute.");
+  }
+  if (!res.ok) {
+    await res.body?.cancel().catch(() => undefined);
+    throw new NativeError(
+      res.status >= 500 || res.status === 429 ? "connector.failed" : "connector.refused",
+      `WhatsApp didn't send the picture (HTTP ${res.status}).`,
+    );
+  }
+  const bytes = await readCapped(res, WHATSAPP_PICTURE_MAX_BYTES);
+  if (!bytes) throw new NativeError("connector.refused", "The picture is larger than WhatsApp's 5 MB.");
+  const contentType = sniffImage(bytes);
+  if (!contentType) throw new NativeError("connector.refused", "The file isn't a JPEG, PNG or WebP picture.");
+  const size = imageSize(bytes);
+  return { bytes, contentType, width: size?.width ?? null, height: size?.height ?? null };
 }
 
 // ── Sending (the agent's tools, and a person's answer in the app) ────────────

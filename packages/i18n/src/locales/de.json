@@ -5646,6 +5646,10 @@
       "total": "Gesamt",
       "note": "Notiz: {{note}}"
     },
+    "picture": {
+      "photo": "Foto",
+      "sticker": "Sticker"
+    },
     "sendKey": {
       "title": "Deine Skripte",
       "help": "Deine eigenen Skripte (die Statusmeldung einer Bestellung) senden über diese Nummer mit dieser Adresse und diesem Schlüssel, als Authorization: Bearer. Halte den Schlüssel geheim.",
