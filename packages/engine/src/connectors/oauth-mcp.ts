@@ -1,9 +1,8 @@
 import { and, type Database, eq, isNull, schema } from "@agenteschat/db";
-import { reachableFromInternet } from "../apps/urls";
 import { openSecret, sealSecret } from "../crypto";
 import { ValidationError } from "../errors";
 import { oneLine } from "../mail/text";
-import { assertPublicHttpsUrl, outboundFetch, type ResolveHost } from "../net-guard";
+import { assertPublicHttpsUrl, isPublicHostName, outboundFetch, type ResolveHost } from "../net-guard";
 import { type ConnectorDeps, oauthRedirectUri } from "./connections";
 
 const { oauthClients, connectorConnections } = schema;
@@ -281,11 +280,7 @@ export async function ensureOAuthClient(
   }
   const methods = meta.code_challenge_methods_supported;
   if (methods && !methods.includes("S256")) return null;
-  // The authorization server fetches the document from us: an address it can't reach would fail at its sign-in page.
-  if (
-    meta.client_id_metadata_document_supported &&
-    (await reachableFromInternet(deps.publicUrl, deps.resolveHost).catch(() => false))
-  ) {
+  if (meta.client_id_metadata_document_supported && servesDocument(deps.publicUrl)) {
     return keepClient(deps, orgId, issuer, meta, existing, {
       clientId: clientMetadataDocument(deps.publicUrl).client_id,
       secret: null,
@@ -345,6 +340,20 @@ export async function ensureOAuthClient(
     scope,
     tokenAuthMethod,
   });
+}
+
+/**
+ * Whether the authorization server can fetch our document: https on a public name. Not by resolving the name here, as
+ * the WhatsApp webhook isn't: a server behind Tailscale Funnel resolves its own name to its tailnet address from inside
+ * while the internet reaches it.
+ */
+function servesDocument(publicUrl: string) {
+  try {
+    const url = new URL(publicUrl);
+    return url.protocol === "https:" && isPublicHostName(url.hostname);
+  } catch {
+    return false;
+  }
 }
 
 /**

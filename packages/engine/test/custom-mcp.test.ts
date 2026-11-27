@@ -1309,6 +1309,17 @@ describe("custom MCP servers", () => {
       clientOf(await connectCustomServer(depsOf(f, { http: both.http }), f.owner.id, f.org.id, { serverUrl: SERVER })),
     ).toBe("https://chat.example.com/api/connectors/oauth/client");
     expect(both.seen.registrations).toBe(0);
+    // A public name its own server resolves to a private address (behind Tailscale Funnel): the internet still reaches it.
+    const funnel = oauthServer({ cimd: true, registration: false });
+    const behindFunnel = depsOf(f, {
+      http: funnel.http,
+      publicUrl: "https://agentes.tailcf7f93.ts.net",
+      resolveHost: async (host: string) =>
+        host === "agentes.tailcf7f93.ts.net" ? ["100.93.153.103"] : ["93.184.216.34"],
+    });
+    expect(clientOf(await connectCustomServer(behindFunnel, f.owner.id, f.org.id, { serverUrl: SERVER }))).toBe(
+      "https://agentes.tailcf7f93.ts.net/api/connectors/oauth/client",
+    );
     // On http or a name only a local network knows, the server couldn't fetch it: a registration, as before.
     const local = oauthServer({ cimd: true, callback: "http://localhost:3000/api/app/connectors/oauth/callback" });
     const onLocalhost = depsOf(f, { http: local.http, publicUrl: "http://localhost:3000" });
