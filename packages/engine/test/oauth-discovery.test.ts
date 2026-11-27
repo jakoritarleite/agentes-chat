@@ -176,3 +176,34 @@ test("a 401 naming protected-resource metadata that can't be read: discovery fai
     params: { host: "mcp.example.com" },
   });
 });
+
+test("no protected-resource metadata: an authorization server at the server's origin that takes our metadata document is OAuth too", async () => {
+  /** A 401 with no `resource_metadata`, and `extra` in the origin's RFC 8414 metadata (no registration endpoint). */
+  const originIssuer = (extra: Record<string, unknown>) =>
+    (async (input: string | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === SERVER && init?.method === "POST") {
+        return new Response(null, { status: 401, headers: { "www-authenticate": 'Bearer realm="ads"' } });
+      }
+      if (url === "https://mcp.example.com/.well-known/oauth-authorization-server") {
+        return Response.json({
+          issuer: "https://mcp.example.com",
+          authorization_endpoint: "https://mcp.example.com/authorize",
+          token_endpoint: "https://mcp.example.com/token",
+          code_challenge_methods_supported: ["S256"],
+          ...extra,
+        });
+      }
+      return new Response("not found", { status: 404 });
+    }) as unknown as typeof fetch;
+  const probe = (extra: Record<string, unknown>) =>
+    probeMcpServer({ resolveHost, http: originIssuer(extra) } as never, SERVER);
+  expect(await probe({ client_id_metadata_document_supported: true })).toEqual({
+    kind: "oauth",
+    resource: SERVER,
+    issuer: "https://mcp.example.com",
+    scopes: [],
+  });
+  // Only `true` says yes; with no registration either, nothing signs in: a key.
+  expect(await probe({ client_id_metadata_document_supported: "true" })).toEqual({ kind: "needs_key" });
+});

@@ -1004,7 +1004,7 @@ export async function connectCustomServer(
 
 /**
  * Starts an MCP-native OAuth authorization: authorization server metadata,
- * a registered client (DCR), state + PKCE S256 + `resource`. `needs_key` when
+ * a client (`ensureOAuthClient`), state + PKCE S256 + `resource`. `needs_key` when
  * the server can't do it, with `not_approved` when it only registers clients
  * it approved; `connector.oauth_discovery` when its metadata can't be read.
  */

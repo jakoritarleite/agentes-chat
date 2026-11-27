@@ -133,6 +133,7 @@ export interface AppOptions {
  * - `/api/health`         health probe
  * - `/api/fonts/*`        public: the fonts live files use, their `@font-face` CSS and files (ADR 0220)
  * - `/api/instance`       public: what this server is, for the phone and desktop apps choosing a server
+ * - `/api/connectors/oauth/client` public: this server's OAuth client metadata document, its `client_id` (ADR 0016)
  * - `/api/auth/*`         Better Auth (sign-up, sign-in, sessions, OAuth callbacks)
  * - `/api/app/*`          private API of the web and phone apps (cookie session + CSRF, ADR 0035)
  * - `/api/webhooks/*`     incoming webhooks (GitHub, Sentry), signature-checked

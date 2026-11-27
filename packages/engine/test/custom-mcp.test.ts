@@ -106,6 +106,8 @@ function oauthServer(
     authMethods?: string[];
     /** The authorization server says it takes Client ID Metadata Documents. */
     cimd?: boolean;
+    /** The redirect URI a registration must carry (default: the callback of `https://chat.example.com`). */
+    callback?: string;
     /** Each refresh token works once, and a refresh gives a new one, good for an hour. */
     rotate?: boolean;
   } = {},
@@ -166,7 +168,9 @@ function oauthServer(
       seen.names.push(body.client_name);
       seen.authMethods.push(body.token_endpoint_auth_method);
       seen.registeredScopes.push(body.scope);
-      expect(body.redirect_uris).toEqual(["https://chat.example.com/api/app/connectors/oauth/callback"]);
+      expect(body.redirect_uris).toEqual([
+        options.callback ?? "https://chat.example.com/api/app/connectors/oauth/callback",
+      ]);
       return options.register?.(body) ?? Response.json({ client_id: "dcr-client-1" }, { status: 201 });
     }
     if (url.pathname === "/token") {
@@ -1293,6 +1297,60 @@ describe("custom MCP servers", () => {
       ["refresh_token", client, null],
     ]);
     expect(auth.seen.tokenAuth).toEqual([null, null]);
+  });
+
+  test("our metadata document comes before a registration, only where the authorization server can fetch it", async () => {
+    f = await setup();
+    const clientOf = (started: Awaited<ReturnType<typeof connectCustomServer>>) =>
+      started.status === "oauth" ? new URL(started.authorizeUrl).searchParams.get("client_id") : started;
+    // It takes both: the document, no registration.
+    const both = oauthServer({ cimd: true });
+    expect(
+      clientOf(await connectCustomServer(depsOf(f, { http: both.http }), f.owner.id, f.org.id, { serverUrl: SERVER })),
+    ).toBe("https://chat.example.com/api/connectors/oauth/client");
+    expect(both.seen.registrations).toBe(0);
+    // On http or a name only a local network knows, the server couldn't fetch it: a registration, as before.
+    const local = oauthServer({ cimd: true, callback: "http://localhost:3000/api/app/connectors/oauth/callback" });
+    const onLocalhost = depsOf(f, { http: local.http, publicUrl: "http://localhost:3000" });
+    expect(clientOf(await connectCustomServer(onLocalhost, f.owner.id, f.org.id, { serverUrl: SERVER }))).toBe(
+      "dcr-client-1",
+    );
+    expect(local.seen.registrations).toBe(1);
+    // And with no registration either, it only takes clients it approved.
+    const closed = oauthServer({ cimd: true, registration: false });
+    const onLan = depsOf(f, { http: closed.http, publicUrl: "https://agentes.lan" });
+    expect(await connectCustomServer(onLan, f.owner.id, f.org.id, { serverUrl: SERVER })).toEqual({
+      status: "needs_key",
+      reason: "not_approved",
+    });
+  });
+
+  test("a registered client still in use stays when the server starts taking our document; unused, the document replaces it in place", async () => {
+    f = await setup();
+    const before = oauthServer();
+    const { connection } = await signIn(depsOf(f, { connect: ticketsMcp().connect, http: before.http }), before);
+    const [registered] = await f.db.select().from(schema.oauthClients);
+    expect(registered?.clientId).toBe("dcr-client-1");
+    const now = oauthServer({ cimd: true });
+    const deps = depsOf(f, { http: now.http });
+    const kept = await connectCustomServer(deps, f.owner.id, f.org.id, { serverUrl: SERVER });
+    if (kept.status !== "oauth") throw new Error(`expected oauth, got ${kept.status}`);
+    expect(new URL(kept.authorizeUrl).searchParams.get("client_id")).toBe("dcr-client-1");
+    await revokeConnection(f.db, f.owner.id, f.org.id, connection.id);
+    const replaced = await connectCustomServer(deps, f.owner.id, f.org.id, { serverUrl: SERVER });
+    if (replaced.status !== "oauth") throw new Error(`expected oauth, got ${replaced.status}`);
+    expect(new URL(replaced.authorizeUrl).searchParams.get("client_id")).toBe(
+      "https://chat.example.com/api/connectors/oauth/client",
+    );
+    expect(await f.db.select().from(schema.oauthClients)).toMatchObject([
+      {
+        id: registered?.id,
+        clientId: "https://chat.example.com/api/connectors/oauth/client",
+        secretCiphertext: null,
+        tokenAuthMethod: "none",
+      },
+    ]);
+    expect(now.seen.registrations).toBe(0);
   });
 
   test("OAuth that only lets in apps it approved says so in its own words, not 'no OAuth' (an outage doesn't); a key still connects", async () => {

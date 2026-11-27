@@ -1,9 +1,10 @@
 import { and, type Database, eq, isNull, schema } from "@agenteschat/db";
+import { reachableFromInternet } from "../apps/urls";
 import { openSecret, sealSecret } from "../crypto";
 import { ValidationError } from "../errors";
 import { oneLine } from "../mail/text";
 import { assertPublicHttpsUrl, outboundFetch, type ResolveHost } from "../net-guard";
-import type { ConnectorDeps } from "./connections";
+import { type ConnectorDeps, oauthRedirectUri } from "./connections";
 
 const { oauthClients, connectorConnections } = schema;
 
@@ -11,9 +12,10 @@ const { oauthClients, connectorConnections } = schema;
  * MCP-native OAuth (MCP authorization spec): discovery from the server's
  * `401` (`WWW-Authenticate: Bearer resource_metadata=…`) or its
  * `/.well-known/oauth-protected-resource`, the authorization server's
- * metadata (RFC 8414, then OpenID discovery), Dynamic Client Registration
- * (RFC 7591), and PKCE S256 with the `resource` indicator (RFC 8707). Every
- * URL we fetch passes the SSRF guard.
+ * metadata (RFC 8414, then OpenID discovery), a client by our own metadata
+ * document (CIMD) or by Dynamic Client Registration (RFC 7591), and PKCE
+ * S256 with the `resource` indicator (RFC 8707). Every URL we fetch passes
+ * the SSRF guard.
  */
 export interface McpOAuthDeps extends ConnectorDeps {
   resolveHost?: ResolveHost;
@@ -35,6 +37,28 @@ export interface AuthServerMetadata {
   code_challenge_methods_supported?: string[];
   scopes_supported?: string[];
   token_endpoint_auth_methods_supported?: string[];
+  client_id_metadata_document_supported?: boolean;
+}
+
+/** Where this server serves its own client metadata document, the `client_id` it signs in with where CIMD is taken. */
+export const CLIENT_METADATA_PATH = "/api/connectors/oauth/client";
+
+/**
+ * agentes.chat as an OAuth client, by its Client ID Metadata Document (draft-ietf-oauth-client-id-metadata-document,
+ * ADR 0016 addendum 2026-11-26): the document's own address is the `client_id`, and the callback every sign-in uses
+ * is its one redirect URI. A public client with PKCE.
+ */
+export function clientMetadataDocument(publicUrl: string) {
+  const base = publicUrl.replace(/\/$/, "");
+  return {
+    client_id: `${base}${CLIENT_METADATA_PATH}`,
+    client_name: "agentes.chat",
+    client_uri: base,
+    redirect_uris: [oauthRedirectUri(publicUrl)],
+    grant_types: ["authorization_code", "refresh_token"],
+    response_types: ["code"],
+    token_endpoint_auth_method: "none",
+  };
 }
 
 const AUTH_METHODS: readonly string[] = ["none", "client_secret_post", "client_secret_basic"];
@@ -142,7 +166,7 @@ export async function probeMcpServer(
   // is an authorization server at the server's own origin.
   if (/^bearer\b/i.test(header)) {
     const meta = await authServerMetadata(deps, base.origin).catch(() => null);
-    if (meta?.registration_endpoint) {
+    if (meta?.registration_endpoint || meta?.client_id_metadata_document_supported) {
       return { kind: "oauth", resource: canonicalResource(serverUrl), issuer: base.origin, scopes: hinted };
     }
   }
@@ -176,7 +200,10 @@ export async function authServerMetadata(deps: McpOAuthDeps, issuer: string): Pr
     if (meta && typeof meta.authorization_endpoint === "string" && typeof meta.token_endpoint === "string") {
       await assertPublicHttpsUrl(meta.authorization_endpoint, deps.resolveHost);
       await assertPublicHttpsUrl(meta.token_endpoint, deps.resolveHost);
-      return meta as unknown as AuthServerMetadata;
+      return {
+        ...meta,
+        client_id_metadata_document_supported: meta.client_id_metadata_document_supported === true,
+      } as unknown as AuthServerMetadata;
     }
   }
   return null;
@@ -221,14 +248,16 @@ export function oauthScope(meta: AuthServerMetadata, scopes: string[]): string |
 }
 
 /**
- * The client agentes.chat registered with this issuer for this org, or a new
- * one (Dynamic Client Registration). A registration is reused only while an
- * active connection uses it: once every connection to that server is gone,
- * the server may have dropped the client (Supabase answered "Unrecognized
- * client_id"), so we register again and replace the row. Null when the server
- * doesn't offer PKCE S256 or the registration fails; `NotApproved` when it
- * has OAuth but only takes clients it approved (no registration for us, or a
- * refused one). An admin's own client (`provided_by_person`) is always the one, used or not.
+ * The client agentes.chat has with this issuer for this org, in the MCP
+ * authorization spec's order: an admin's own client (`provided_by_person`),
+ * used or not; the one we have while an active connection uses it; our
+ * metadata document's address (CIMD) where the server takes one and can
+ * fetch it; else a new registration (Dynamic Client Registration). Once every
+ * connection to that server is gone, the server may have dropped a registered
+ * client (Supabase answered "Unrecognized client_id"), so we pick again and
+ * replace the row. Null when the server doesn't offer PKCE S256 or the
+ * registration fails; `NotApproved` when it has OAuth but only takes clients
+ * it approved (no way in for us, or a refused registration).
  */
 export async function ensureOAuthClient(
   deps: McpOAuthDeps,
@@ -252,6 +281,18 @@ export async function ensureOAuthClient(
   }
   const methods = meta.code_challenge_methods_supported;
   if (methods && !methods.includes("S256")) return null;
+  // The authorization server fetches the document from us: an address it can't reach would fail at its sign-in page.
+  if (
+    meta.client_id_metadata_document_supported &&
+    (await reachableFromInternet(deps.publicUrl, deps.resolveHost).catch(() => false))
+  ) {
+    return keepClient(deps, orgId, issuer, meta, existing, {
+      clientId: clientMetadataDocument(deps.publicUrl).client_id,
+      secret: null,
+      scope: input.scope,
+      tokenAuthMethod: "none",
+    });
+  }
   const endpoint = meta.registration_endpoint;
   if (!endpoint) return { notApproved: true };
   await assertPublicHttpsUrl(endpoint, deps.resolveHost);
@@ -298,43 +339,51 @@ export async function ensureOAuthClient(
   // secret it gives for `none` without naming a method still goes, in the form, as for a client with no method stored.
   const answered = AUTH_METHODS.find((m) => m === body.token_endpoint_auth_method);
   const tokenAuthMethod = answered ?? (method === "none" && body.client_secret ? "client_secret_post" : method);
-  // A new registration replaces the old one in place (same row id: old states and connections stay valid references).
+  return keepClient(deps, orgId, issuer, meta, existing, {
+    clientId: body.client_id,
+    secret: body.client_secret ?? null,
+    scope,
+    tokenAuthMethod,
+  });
+}
+
+/**
+ * Stores the client we'll sign in with at this issuer. A new one replaces the old in place (same row id: old states
+ * and connections stay valid references).
+ */
+async function keepClient(
+  deps: McpOAuthDeps,
+  orgId: string,
+  issuer: string,
+  meta: AuthServerMetadata,
+  existing: OAuthClientRow | undefined,
+  client: { clientId: string; secret: string | null; scope: string | null; tokenAuthMethod: string },
+): Promise<OAuthClientRow | null> {
   const id = existing?.id ?? crypto.randomUUID();
   const wrapper = deps.keyWrappers[0];
   if (!wrapper) throw new Error("no key wrapper");
-  const sealed = body.client_secret ? await sealSecret(wrapper, body.client_secret, clientAad(orgId, id)) : null;
+  const sealed = client.secret ? await sealSecret(wrapper, client.secret, clientAad(orgId, id)) : null;
+  const values = {
+    authorizationEndpoint: meta.authorization_endpoint,
+    tokenEndpoint: meta.token_endpoint,
+    clientId: client.clientId,
+    secretCiphertext: sealed?.ciphertext ?? null,
+    wrappedDataKey: sealed?.wrappedDataKey ?? null,
+    kekId: sealed?.kekId ?? null,
+    scope: client.scope,
+    tokenAuthMethod: client.tokenAuthMethod,
+  };
   if (existing) {
     const [updated] = await deps.db
       .update(oauthClients)
-      .set({
-        authorizationEndpoint: meta.authorization_endpoint,
-        tokenEndpoint: meta.token_endpoint,
-        clientId: body.client_id,
-        secretCiphertext: sealed?.ciphertext ?? null,
-        wrappedDataKey: sealed?.wrappedDataKey ?? null,
-        kekId: sealed?.kekId ?? null,
-        scope,
-        tokenAuthMethod,
-      })
+      .set(values)
       .where(eq(oauthClients.id, existing.id))
       .returning();
     return updated ?? null;
   }
   const [row] = await deps.db
     .insert(oauthClients)
-    .values({
-      id,
-      orgId,
-      issuer,
-      authorizationEndpoint: meta.authorization_endpoint,
-      tokenEndpoint: meta.token_endpoint,
-      clientId: body.client_id,
-      secretCiphertext: sealed?.ciphertext ?? null,
-      wrappedDataKey: sealed?.wrappedDataKey ?? null,
-      kekId: sealed?.kekId ?? null,
-      scope,
-      tokenAuthMethod,
-    })
+    .values({ id, orgId, issuer, ...values })
     .onConflictDoNothing()
     .returning();
   if (row) return row;

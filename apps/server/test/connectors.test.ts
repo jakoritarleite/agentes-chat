@@ -354,6 +354,23 @@ test("catalog: one list of our connectors and the one-click MCP servers, one ent
   }
 });
 
+test("our OAuth client metadata document: public, its client_id its own address, the callback its redirect URI", async () => {
+  t = await createTestServer({ env: { PUBLIC_URL: "https://chat.example.com" } });
+  const res = await t.app.request("https://chat.example.com/api/connectors/oauth/client");
+  expect(res.status).toBe(200);
+  expect(res.headers.get("content-type")).toContain("application/json");
+  expect(res.headers.get("cache-control")).toBe("public, max-age=3600");
+  expect(await res.json()).toEqual({
+    client_id: "https://chat.example.com/api/connectors/oauth/client",
+    client_name: "agentes.chat",
+    client_uri: "https://chat.example.com",
+    redirect_uris: ["https://chat.example.com/api/app/connectors/oauth/callback"],
+    grant_types: ["authorization_code", "refresh_token"],
+    response_types: ["code"],
+    token_endpoint_auth_method: "none",
+  });
+});
+
 test("catalog on the Cloud: no API key for Intercom's servers (US and EU), whose terms forbid asking for one; the others keep it", async () => {
   t = await createTestServer({ env: { PUBLIC_URL: "https://app.agentes.chat" } });
   const owner = browser(t);

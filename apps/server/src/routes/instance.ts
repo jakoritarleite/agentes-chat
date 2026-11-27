@@ -1,4 +1,12 @@
-import { countUsers, HOST_LOGO_PATH, hostLogoFile, hostLook, isAgentesCloud } from "@agenteschat/engine";
+import {
+  CLIENT_METADATA_PATH,
+  clientMetadataDocument,
+  countUsers,
+  HOST_LOGO_PATH,
+  hostLogoFile,
+  hostLook,
+  isAgentesCloud,
+} from "@agenteschat/engine";
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
 import { authUiConfig, signupOpen } from "../auth";
 import { apiError } from "../http/errors";
@@ -61,6 +69,12 @@ export function registerInstance(api: OpenAPIHono, deps: AppDeps, version: strin
     if (!file) return apiError(c, 404, "not_found", "Not found");
     return imageFile(file, { "cache-control": "public, max-age=300", "cross-origin-resource-policy": "same-origin" });
   });
+
+  // This server as an OAuth client of others' MCP servers (CIMD, ADR 0016 addendum 2026-11-26): its address is the
+  // `client_id`, fetched by the authorization server.
+  api.get(CLIENT_METADATA_PATH.replace(/^\/api/, ""), (c) =>
+    c.json(clientMetadataDocument(deps.config.PUBLIC_URL), 200, { "cache-control": "public, max-age=3600" }),
+  );
 
   api.openapi(route, async (c) => {
     const { config } = deps;
