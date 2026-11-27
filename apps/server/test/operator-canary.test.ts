@@ -849,6 +849,7 @@ beforeAll(async () => {
       label: "Orders number",
       serverUrl: "https://graph.facebook.com/",
       authType: "api_key",
+      toolPrefix: "whatsapp",
     })
     .returning({ id: schema.connectorConnections.id });
   const [client] = await db
