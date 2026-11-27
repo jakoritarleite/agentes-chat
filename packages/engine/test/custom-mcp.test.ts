@@ -104,6 +104,8 @@ function oauthServer(
     /** The authorization server's `scopes_supported` and `token_endpoint_auth_methods_supported`. */
     serverScopes?: string[];
     authMethods?: string[];
+    /** The authorization server says it takes Client ID Metadata Documents. */
+    cimd?: boolean;
     /** Each refresh token works once, and a refresh gives a new one, good for an hour. */
     rotate?: boolean;
   } = {},
@@ -150,6 +152,7 @@ function oauthServer(
         code_challenge_methods_supported: ["S256"],
         ...(options.serverScopes ? { scopes_supported: options.serverScopes } : {}),
         ...(options.authMethods ? { token_endpoint_auth_methods_supported: options.authMethods } : {}),
+        ...(options.cimd ? { client_id_metadata_document_supported: true } : {}),
       });
     }
     if (url.toString() === "https://auth.example.com/register") {
@@ -1253,6 +1256,43 @@ describe("custom MCP servers", () => {
     if (started.status !== "oauth") throw new Error(`expected oauth, got ${started.status}`);
     expect(new URL(started.authorizeUrl).searchParams.get("client_id")).toBe("calendly-client");
     expect(auth.seen.names).toEqual(["agentes.chat", "agentes chat"]);
+  });
+
+  test("an authorization server that takes Client ID Metadata Documents and registers no one: our document's address is the client, no secret", async () => {
+    f = await setup();
+    // As a real one answers: no scopes on the resource, no registration endpoint, CIMD on.
+    const auth = oauthServer({
+      scopes: [],
+      registration: false,
+      cimd: true,
+      serverScopes: ["openid", "profile", "email", "offline_access"],
+      authMethods: ["none", "client_secret_basic", "client_secret_post", "private_key_jwt"],
+    });
+    const deps = depsOf(f, { connect: ticketsMcp().connect, http: auth.http });
+    const started = await connectCustomServer(deps, f.owner.id, f.org.id, { serverUrl: SERVER });
+    expect(started).toMatchObject({ status: "oauth" });
+    if (started.status !== "oauth") return;
+    const url = new URL(started.authorizeUrl);
+    expect(url.origin + url.pathname).toBe("https://auth.example.com/authorize");
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({
+      client_id: "https://chat.example.com/api/connectors/oauth/client",
+      redirect_uri: "https://chat.example.com/api/app/connectors/oauth/callback",
+      response_type: "code",
+      code_challenge_method: "S256",
+      resource: SERVER,
+    });
+    expect(auth.seen.registrations).toBe(0);
+    auth.seen.challenge = url.searchParams.get("code_challenge") ?? "";
+    const state = url.searchParams.get("state") ?? "";
+    const { connection } = await completeOAuth(deps, { id: f.owner.id }, { state, code: "code-1" });
+    // The token is about to expire: refreshed the same way, by the document's address alone.
+    await connectionHeaders(deps, connection);
+    const client = "https://chat.example.com/api/connectors/oauth/client";
+    expect(auth.seen.tokenForms.map((x) => [x.get("grant_type"), x.get("client_id"), x.get("client_secret")])).toEqual([
+      ["authorization_code", client, null],
+      ["refresh_token", client, null],
+    ]);
+    expect(auth.seen.tokenAuth).toEqual([null, null]);
   });
 
   test("OAuth that only lets in apps it approved says so in its own words, not 'no OAuth' (an outage doesn't); a key still connects", async () => {
